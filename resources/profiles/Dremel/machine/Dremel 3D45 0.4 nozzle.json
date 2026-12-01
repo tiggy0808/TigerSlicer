@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Dremel 3D45 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"inherits": "fdm_dremel_common",
 	"from": "system",
 	"setting_id": "75f7dk1mwCHV6473",

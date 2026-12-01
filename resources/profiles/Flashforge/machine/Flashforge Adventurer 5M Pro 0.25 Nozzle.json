@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Flashforge Adventurer 5M Pro 0.25 Nozzle",
+	"machine_max_volumetric_speed": [
+		"4"
+	],
 	"inherits": "fdm_adventurer5m_common",
 	"from": "system",
 	"setting_id": "kWmeC9KnTnmGGJFL",

@@ -1,6 +1,10 @@
 {
 	"type": "machine",
 	"name": "Snapmaker J1 (0.2 nozzle)",
+	"machine_max_volumetric_speed": [
+		"14",
+		"14"
+	],
 	"inherits": "fdm_idex",
 	"from": "system",
 	"setting_id": "uGHn9W0kiUbFqZpm",

@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Creality Ender-3 S1 Plus 0.6 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"inherits": "fdm_creality_common",
 	"from": "system",
 	"setting_id": "WWy1HTsQv1k8ObA6",

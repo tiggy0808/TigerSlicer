@@ -3264,14 +3264,6 @@ void PrintConfigDef::init_fff_params()
     def->sidetext = L(u8"mm³/s");	// cubic millimeters per second, CIS languages need translation
     def->set_default_value(new ConfigOptionFloatsNullable{ 0 });
 
-    def = this->add("filament_max_volumetric_speed", coFloats);
-    def->label = L("Max volumetric speed");
-    def->tooltip = L("This setting is the volume of filament that can be melted and extruded per second. Printing speed is limited by max volumetric speed, in case of too high and unreasonable speed setting. This value cannot be zero.");
-    def->sidetext = L(u8"mm³/s");	// cubic millimeters per second, CIS languages need translation
-    def->min = 0;
-    def->mode = comAdvanced;
-    def->set_default_value(new ConfigOptionFloats { 2. });
-
     def = this->add("machine_load_filament_time", coFloat);
     def->label = L("Filament load time");
     def->tooltip = L("Time to load new filament when switch filament. It's usually applicable for single-extruder multi-material machines. "
@@ -5872,6 +5864,18 @@ void PrintConfigDef::init_fff_params()
     def->mode = comAdvanced;
     def->max = 100;
     def->set_default_value(new ConfigOptionFloats { 0.4 });
+
+    // TigerSlicer: the volumetric limit is a printer setting, one value per nozzle (and per nozzle variant). It
+    // replaces the filament's filament_max_volumetric_speed, which is ignored when an older file still has it.
+    def = this->add("machine_max_volumetric_speed", coFloats);
+    def->label = L("Max volumetric speed");
+    def->tooltip = L("The volume of filament this nozzle can melt and extrude per second. Printing speed is limited by "
+                     "this value when the speed settings ask for more. It applies to every filament, so lower it "
+                     "for materials that melt slowly, such as TPU or fibre-filled filaments. This value cannot be zero.");
+    def->sidetext = L(u8"mm³/s");	// cubic millimeters per second, CIS languages need translation
+    def->min = 0.5;
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionFloats { DEFAULT_MACHINE_MAX_VOLUMETRIC_SPEED });
 
     def = this->add("notes", coString);
     def->label = L("Configuration notes");
@@ -9479,6 +9483,7 @@ void PrintConfigDef::init_extruder_option_keys()
         "extruder_printable_height",
         "extruder_type",
         "long_retractions_when_cut",
+        "machine_max_volumetric_speed",
         "max_layer_height",
         "min_layer_height",
         "nozzle_diameter",
@@ -10893,6 +10898,8 @@ void PrintConfigDef::handle_legacy(t_config_option_key &opt_key, std::string &va
         "support_sharp_tails","support_remove_small_overhangs", "support_with_sheath",
         "tree_support_collision_resolution", "tree_support_with_infill",
         "max_volumetric_speed", "max_print_speed",
+        // TigerSlicer: the volumetric limit moved to the printer (machine_max_volumetric_speed)
+        "filament_max_volumetric_speed",
         "support_closing_radius",
         "remove_freq_sweep", "remove_bed_leveling", "remove_extrusion_calibration",
         "support_transition_line_width", "support_transition_speed", "bed_temperature", "bed_temperature_initial_layer",
@@ -11037,7 +11044,6 @@ std::set<std::string> print_options_with_variant = {
 
 std::set<std::string> filament_options_with_variant = {
     "filament_flow_ratio",
-    "filament_max_volumetric_speed",
     // Per-variant ramming / pre-cooling / nozzle-change filament overrides
     "filament_ramming_volumetric_speed",
     "filament_pre_cooling_temperature",
@@ -11151,7 +11157,9 @@ std::set<std::string> printer_options_with_variant_1 = {
     // Per-variant hotend heat-up / cool-down rates (pre-heat time model)
     "hotend_cooling_rate",
     "hotend_heating_rate",
-    "nozzle_flush_dataset"
+    "nozzle_flush_dataset",
+    // TigerSlicer: the volumetric limit of each nozzle variant
+    "machine_max_volumetric_speed"
 };
 
 //options with silient mode

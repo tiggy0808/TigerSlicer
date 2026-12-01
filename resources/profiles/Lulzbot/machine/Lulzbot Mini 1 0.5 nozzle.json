@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Lulzbot Mini 1 0.5 nozzle",
+	"machine_max_volumetric_speed": [
+		"8"
+	],
 	"inherits": "fdm_machine_common",
 	"from": "system",
 	"setting_id": "Jhc8WqYmrK3y65fQ",

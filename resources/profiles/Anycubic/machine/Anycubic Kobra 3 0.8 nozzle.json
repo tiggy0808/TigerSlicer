@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Anycubic Kobra 3 0.8 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"inherits": "fdm_machine_common",
 	"from": "system",
 	"setting_id": "oSz15RnEtcH6vjxN",

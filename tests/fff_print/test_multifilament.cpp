@@ -967,6 +967,8 @@ TEST_CASE("Toolchange temperature commands are unchanged when the wipe tower wai
         { make_cube(20., 20., 5.), make_cube(20., 20., 5.) },
         multifilament_config(2, {
             { "nozzle_diameter",                        "0.4,0.4" },
+            // The trace below was recorded at this volumetric limit (the old option default).
+            { "machine_max_volumetric_speed",           "2,2" },
             { "printer_extruder_id",                    "1,2" },
             { "printer_extruder_variant",               "Direct Drive Standard,Direct Drive Standard" },
             { "extruder_printable_height",              "0,0" },
@@ -1922,7 +1924,7 @@ TEST_CASE("Adaptive pressure advance predicts the same values after layers only 
         config.set_deserialize_strict({
             { "print_sequence",                "by object" },
             // extruder 2 moves at one speed on its first layer, so no G1 F follows its first PA_CHANGE tag
-            { "filament_max_volumetric_speed", "100" },
+            { "machine_max_volumetric_speed", "100" },
             { "slow_down_for_layer_cooling",   "0" },
             { "travel_speed",                  "120,40" },
             { "retraction_speed",              "30,40" },

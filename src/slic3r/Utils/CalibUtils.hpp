@@ -100,6 +100,9 @@ extern void get_tray_ams_and_slot_id(MachineObject* obj, int in_tray_id, int &am
 extern void get_default_k_n_value(const std::string &filament_id, float &k, float &n);
 extern wxString get_nozzle_volume_type_name(NozzleVolumeType type);
 
+// TigerSlicer: the volumetric limit of the selected printer's first nozzle (it was a filament setting)
+extern double selected_printer_max_volumetric_speed();
+
 extern void update_speed_parameter(const std::string &key);
 extern std::vector<double> generate_max_speed_parameter_value(const std::string &key, float line_width, float layer_height, bool linear, int pass);
 

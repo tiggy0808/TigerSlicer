@@ -1,6 +1,12 @@
 {
     "type": "machine",
     "name": "Bambu Lab H2D 0.2 nozzle",
+    "machine_max_volumetric_speed": [
+        "2",
+        "2",
+        "2",
+        "2"
+    ],
     "inherits": "Bambu Lab H2D 0.4 nozzle",
     "from": "system",
     "setting_id": "GM034",

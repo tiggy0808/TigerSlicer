@@ -1,6 +1,10 @@
 {
     "type": "machine",
     "name": "Bambu Lab P1P 0.2 nozzle",
+    "machine_max_volumetric_speed": [
+        "2",
+        "2"
+    ],
     "inherits": "Bambu Lab P1P 0.4 nozzle",
     "from": "system",
     "setting_id": "GM010",

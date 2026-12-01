@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Qidi X-Smart 3 0.2 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"inherits": "Qidi X-Smart 3 0.4 nozzle",
 	"from": "system",
 	"setting_id": "y61rAluWLMdxyx7v",

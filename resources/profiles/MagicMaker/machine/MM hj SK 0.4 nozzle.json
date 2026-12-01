@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "MM hj SK 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"10"
+	],
 	"inherits": "fdm_machine_common",
 	"from": "system",
 	"setting_id": "lqwfkkjWuhZa5W1i",

@@ -98,6 +98,8 @@ TEST_CASE("Overhang fan transitions do not depend on overhang speed", "[Cooling]
 {
     DynamicPrintConfig config = DynamicPrintConfig::full_print_config();
     config.set_deserialize_strict({
+        // The printer's volumetric limit holds every wall to the same speed, as the test was written for.
+        { "machine_max_volumetric_speed",   "2" },
         { "bridge_speed",                   2.0 },
         { "enable_arc_fitting",             "disabled" },
         { "enable_overhang_bridge_fan",     true },

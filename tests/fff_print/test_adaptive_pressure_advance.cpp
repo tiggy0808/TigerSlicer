@@ -56,7 +56,7 @@ TEST_CASE("Adaptive pressure advance reads the speed of an extrusion that inheri
             { "brim_type",                         "no_brim" },
             { "initial_layer_speed",               30 },
             // the wall speed must not be capped by the volumetric limit
-            { "filament_max_volumetric_speed",     "200" },
+            { "machine_max_volumetric_speed",     "200" },
             { "outer_wall_speed",                  150 },
             { "inner_wall_speed",                  150 },
             { "travel_speed",                      travel_speed },

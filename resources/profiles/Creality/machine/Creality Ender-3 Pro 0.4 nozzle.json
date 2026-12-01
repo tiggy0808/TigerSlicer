@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Creality Ender-3 Pro 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"inherits": "fdm_creality_common",
 	"from": "system",
 	"setting_id": "Su88iexS0u8mergm",

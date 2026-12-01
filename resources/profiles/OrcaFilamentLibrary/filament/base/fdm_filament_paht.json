@@ -4,9 +4,6 @@
 	"inherits": "fdm_filament_common",
 	"from": "system",
 	"instantiation": "false",
-	"filament_max_volumetric_speed": [
-		"12"
-	],
 	"filament_multitool_ramming_flow": [
 		"12"
 	],

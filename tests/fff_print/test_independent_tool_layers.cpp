@@ -478,7 +478,7 @@ TEST_CASE("Generated G-code is monotonic and uses active-tool flow limits", "[in
     config.set_key_value("extruder_layer_height_ratio", new ConfigOptionInts{ 1, 0, 0, 2 });
     config.set_key_value("extruder_independent_walls", new ConfigOptionBools{ true, false, false, false });
     config.set_key_value("fill_density", new ConfigOptionPercent{ 20. });
-    config.set_key_value("filament_max_volumetric_speed", new ConfigOptionFloats{ 50., 50., 50., 1.0 });
+    config.set_key_value("machine_max_volumetric_speed", new ConfigOptionFloats{ 50., 50., 50., 1.0 });
     config.set_key_value("perimeter_speed", new ConfigOptionFloat{ 120. });
     config.set_key_value("infill_speed", new ConfigOptionFloat{ 120. });
     config.set_key_value("start_gcode", new ConfigOptionString{ "" });

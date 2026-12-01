@@ -1,6 +1,10 @@
 {
 	"type": "machine",
 	"name": "Flashforge Adventurer 3 Series 0.4 Nozzle",
+	"machine_max_volumetric_speed": [
+		"12",
+		"12"
+	],
 	"inherits": "fdm_adventurer3_common",
 	"from": "system",
 	"setting_id": "t5JKEUBlsjdEeRNe",

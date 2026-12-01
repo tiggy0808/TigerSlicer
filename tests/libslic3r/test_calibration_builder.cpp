@@ -267,7 +267,7 @@ TEST_CASE("Profiles are prepared so the tested setting shows its effect", "[Cali
         DynamicPrintConfig print = fresh(), filament = fresh(), printer = fresh();
         prepare_profiles(Setting::PrintSpeed, 50., 300., print, filament, printer);
         CHECK_FALSE(filament.option<ConfigOptionBools>("slow_down_for_layer_cooling")->get_at(0));
-        CHECK(filament.option<ConfigOptionFloats>("filament_max_volumetric_speed")->get_at(0) >= 200.);
+        CHECK(printer.option<ConfigOptionFloats>("machine_max_volumetric_speed")->get_at(0) >= 200.);
     }
     SECTION("an acceleration test is not capped by the machine limits")
     {

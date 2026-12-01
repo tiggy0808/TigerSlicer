@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "SeeMeCNC Artemis 0.5 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"from": "System",
 	"setting_id": "T7UbsCeU4Spvljh1",
 	"instantiation": "true",

@@ -41,7 +41,10 @@ float CalibPressureAdvance::find_optimal_PA_speed(const DynamicPrintConfig &conf
         const ConfigOptionDef *d = config.def() ? config.def()->get(key) : nullptr;
         return (d && d->default_value) ? d->get_default_value<ConfigOptionFloatsNullable>()->get_at(idx) : 0.0;
     };
-    double       filament_max_volumetric_speed = vector_at("filament_max_volumetric_speed", filament_idx);
+    // TigerSlicer: the volumetric limit is the printer nozzle's.
+    double       filament_max_volumetric_speed = vector_at("machine_max_volumetric_speed", extruder_id);
+    if (filament_max_volumetric_speed <= 0)
+        filament_max_volumetric_speed = DEFAULT_MACHINE_MAX_VOLUMETRIC_SPEED;
     // todo multi_extruders:
     const float  nozzle_diameter               = vector_at("nozzle_diameter", extruder_id);
     if (line_width <= 0.) line_width = Flow::auto_extrusion_width(frPerimeter, nozzle_diameter);

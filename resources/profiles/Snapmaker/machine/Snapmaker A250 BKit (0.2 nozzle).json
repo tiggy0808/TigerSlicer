@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Snapmaker A250 BKit (0.2 nozzle)",
+	"machine_max_volumetric_speed": [
+		"14"
+	],
 	"inherits": "fdm_a250_bk",
 	"from": "system",
 	"setting_id": "lQoQ0V1k2PJsBUgL",

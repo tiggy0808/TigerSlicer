@@ -82,9 +82,6 @@
 	"textured_plate_temp_initial_layer": [
 		"110"
 	],
-	"filament_max_volumetric_speed": [
-		"12"
-	],
 	"filament_multitool_ramming_flow": [
 		"16"
 	],

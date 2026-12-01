@@ -757,11 +757,10 @@ static std::vector<Vec2d> get_path_of_change_filament(const Print& print)
     }
 
     // set volumetric speed of outer wall ,ignore per obejct & region ,just use default setting
-    // filament_variant_idx selects the per-variant column of filament_max_volumetric_speed
-    // (equals filament_id unless a per-layer nozzle grouping expanded the filament arrays).
-    static float get_outer_wall_volumetric_speed(const FullPrintConfig& config, const Print& print, int filament_id, int filament_variant_idx, int extruder_id) {
+    // TigerSlicer: the volumetric limit belongs to the printer's nozzle (machine_max_volumetric_speed).
+    static float get_outer_wall_volumetric_speed(const FullPrintConfig& config, const Print& print, int filament_id, int extruder_id) {
         float outer_wall_volumetric_speed = 0;
-        float filament_max_volumetric_speed = config.filament_max_volumetric_speed.get_at(filament_variant_idx);
+        float max_volumetric_speed = config.machine_max_volumetric_speed.get_at(extruder_id);
         const double filament_diameter = config.filament_diameter.get_at(filament_id);
         float outer_wall_line_width = print.default_region_config().get_abs_value("outer_wall_line_width", filament_diameter);
         if (outer_wall_line_width == 0.0) {
@@ -771,8 +770,8 @@ static std::vector<Vec2d> get_path_of_change_filament(const Print& print)
         Flow outer_wall_flow = Flow(outer_wall_line_width, config.layer_height, config.nozzle_diameter.get_at(extruder_id));
         float outer_wall_speed = print.default_region_config().outer_wall_speed.get_at(extruder_id);
         outer_wall_volumetric_speed = outer_wall_speed * outer_wall_flow.mm3_per_mm();
-        if (outer_wall_volumetric_speed > filament_max_volumetric_speed)
-            outer_wall_volumetric_speed = filament_max_volumetric_speed;
+        if (max_volumetric_speed > 0 && outer_wall_volumetric_speed > max_volumetric_speed)
+            outer_wall_volumetric_speed = max_volumetric_speed;
         return outer_wall_volumetric_speed;
     }
 
@@ -1323,7 +1322,7 @@ static std::vector<Vec2d> get_path_of_change_filament(const Print& print)
                 size_t new_fi = gcodegen.get_filament_config_index(new_filament_id);
 
                 // set volumetric speed of outer wall ,ignore per obejct,just use default setting
-                float outer_wall_volumetric_speed = get_outer_wall_volumetric_speed(full_config, *gcodegen.m_print, new_filament_id, (int)new_fi, gcodegen.get_extruder_id(new_filament_id));
+                float outer_wall_volumetric_speed = get_outer_wall_volumetric_speed(full_config, *gcodegen.m_print, new_filament_id, gcodegen.get_extruder_id(new_filament_id));
                 config.set_key_value("outer_wall_volumetric_speed", new ConfigOptionFloat(outer_wall_volumetric_speed));
 
                 float old_retract_length = (old_filament_id != -1) ? full_config.retraction_length.get_at(old_fi) : 0;
@@ -1338,9 +1337,9 @@ static std::vector<Vec2d> get_path_of_change_filament(const Print& print)
                 float filament_area = float((M_PI / 4.f) * pow(full_config.filament_diameter.get_at(new_filament_id), 2));
                 float purge_length = purge_volume / filament_area;
 
-                int old_filament_e_feedrate = (old_filament_id != -1) ? (int)(60.0 * full_config.filament_max_volumetric_speed.get_at(old_fi) / filament_area) : 200;
+                int old_filament_e_feedrate = (old_filament_id != -1) ? (int)(60.0 * full_config.machine_max_volumetric_speed.get_at(gcodegen.get_extruder_id(old_filament_id)) / filament_area) : 200;
                 old_filament_e_feedrate = old_filament_e_feedrate == 0 ? 100 : old_filament_e_feedrate;
-                int new_filament_e_feedrate = (int)(60.0 * full_config.filament_max_volumetric_speed.get_at(new_fi) / filament_area);
+                int new_filament_e_feedrate = (int)(60.0 * full_config.machine_max_volumetric_speed.get_at(gcodegen.get_extruder_id(new_filament_id)) / filament_area);
                 new_filament_e_feedrate = new_filament_e_feedrate == 0 ? 100 : new_filament_e_feedrate;
                 float wipe_avoid_pos_x      = 0.f;
                 {
@@ -1436,7 +1435,7 @@ static std::vector<Vec2d> get_path_of_change_filament(const Print& print)
                         size_t fi = gcodegen.get_filament_config_index(idx);
                         flush_v_speed[idx] = m_print_config->filament_flush_volumetric_speed.get_at(fi);
                         if (flush_v_speed[idx] == 0)
-                            flush_v_speed[idx] = m_print_config->filament_max_volumetric_speed.get_at(fi);
+                            flush_v_speed[idx] = m_print_config->machine_max_volumetric_speed.get_at(gcodegen.get_extruder_id(idx));
                         flush_temps[idx] = use_fast_flush ? m_print_config->filament_flush_temp_fast.get_at(fi)
                                                           : m_print_config->filament_flush_temp.get_at(fi);
                         if (flush_temps[idx] == 0)
@@ -4081,7 +4080,6 @@ void GCode::_do_export(Print& print, GCodeOutputStream &file, ThumbnailsGenerato
 
         //BBS: calculate the volumetric speed of outer wall. Ignore pre-object setting and multi-filament, and just use the default setting
         float outer_wall_volumetric_speed = get_outer_wall_volumetric_speed(m_config, print, initial_non_support_extruder_id,
-                                                                            (int) get_filament_config_index((int) initial_non_support_extruder_id),
                                                                             get_extruder_id(initial_non_support_extruder_id));
         this->placeholder_parser().set("outer_wall_volumetric_speed", new ConfigOptionFloat(outer_wall_volumetric_speed));
 
@@ -9786,8 +9784,12 @@ std::string GCode::_extrude_piece(const ExtrusionPath &path, const std::string &
             throw Slic3r::InvalidArgument("Invalid speed");
         }
     }
-    //BBS: if not set the speed, then use the filament_max_volumetric_speed directly
-    double filament_max_volumetric_speed = FILAMENT_CONFIG(filament_max_volumetric_speed);
+    //BBS: if not set the speed, then use the max volumetric speed directly
+    // TigerSlicer: the limit is the printer nozzle's, not the filament's. A file can carry 0, which the
+    // settings do not allow: the clamps below then leave the speed alone, and automatic speed takes the default.
+    double filament_max_volumetric_speed = EXTRUDER_CONFIG(machine_max_volumetric_speed);
+    if (filament_max_volumetric_speed <= 0)
+        filament_max_volumetric_speed = DEFAULT_MACHINE_MAX_VOLUMETRIC_SPEED;
     if (FILAMENT_CONFIG(filament_adaptive_volumetric_speed)){
         double fitted_value = calc_max_volumetric_speed(path.height, path.width, FILAMENT_CONFIG(volumetric_speed_coefficients));
         filament_max_volumetric_speed = std::min(filament_max_volumetric_speed, fitted_value);
@@ -9864,9 +9866,9 @@ std::string GCode::_extrude_piece(const ExtrusionPath &path, const std::string &
     //        m_config.max_volumetric_speed.value / _mm3_per_mm
     //    );
     //}
-    if (FILAMENT_CONFIG(filament_max_volumetric_speed) > 0) {
+    if (EXTRUDER_CONFIG(machine_max_volumetric_speed) > 0) {
         // cap speed with max_volumetric_speed anyway (even if user is not using autospeed)
-        speed = std::min(speed, FILAMENT_CONFIG(filament_max_volumetric_speed) / _mm3_per_mm);
+        speed = std::min(speed, EXTRUDER_CONFIG(machine_max_volumetric_speed) / _mm3_per_mm);
     }
     // ORCA: resonance‑avoidance on short external perimeters
 {
@@ -9880,10 +9882,10 @@ std::string GCode::_extrude_piece(const ExtrusionPath &path, const std::string &
         }
 
         // re‑apply volumetric cap
-        if (FILAMENT_CONFIG(filament_max_volumetric_speed) > 0) {
+        if (EXTRUDER_CONFIG(machine_max_volumetric_speed) > 0) {
             speed = std::min(
                 speed,
-                FILAMENT_CONFIG(filament_max_volumetric_speed) / _mm3_per_mm
+                EXTRUDER_CONFIG(machine_max_volumetric_speed) / _mm3_per_mm
             );
         }
 
@@ -9918,10 +9920,11 @@ std::string GCode::_extrude_piece(const ExtrusionPath &path, const std::string &
             bool is_external = is_external_perimeter(path.role());
             double ref_speed   = is_external ? NOZZLE_CONFIG(outer_wall_speed) : NOZZLE_CONFIG(inner_wall_speed);
             if (ref_speed == 0)
-                ref_speed = FILAMENT_CONFIG(filament_max_volumetric_speed) / _mm3_per_mm;
+                ref_speed = (EXTRUDER_CONFIG(machine_max_volumetric_speed) > 0 ? EXTRUDER_CONFIG(machine_max_volumetric_speed)
+                                                                               : DEFAULT_MACHINE_MAX_VOLUMETRIC_SPEED) / _mm3_per_mm;
 
-            if (FILAMENT_CONFIG(filament_max_volumetric_speed) > 0) {
-                ref_speed = std::min(ref_speed, FILAMENT_CONFIG(filament_max_volumetric_speed) / _mm3_per_mm);
+            if (EXTRUDER_CONFIG(machine_max_volumetric_speed) > 0) {
+                ref_speed = std::min(ref_speed, EXTRUDER_CONFIG(machine_max_volumetric_speed) / _mm3_per_mm);
             }
             if (sloped) {
                 ref_speed = std::min(ref_speed, m_config.scarf_joint_speed.get_abs_value(ref_speed));
@@ -11235,7 +11238,12 @@ void GCode::update_placeholder_parser_with_variant_params()
     };
 
     // --- filament_options_with_variant: gcode indexes by filament_id ---
-    this->placeholder_parser().set("filament_max_volumetric_speed",       new ConfigOptionFloats(remap_by_filament(m_config.filament_max_volumetric_speed)));
+    // TigerSlicer: there is no per-filament limit any more. Custom G-code that reads
+    // filament_max_volumetric_speed[filament] gets the limit of the nozzle that filament prints through.
+    std::vector<double> filament_max_v(num_filaments);
+    for (size_t i = 0; i < num_filaments; ++i)
+        filament_max_v[i] = m_config.machine_max_volumetric_speed.get_at(get_extruder_id((unsigned int) i));
+    this->placeholder_parser().set("filament_max_volumetric_speed",       new ConfigOptionFloats(filament_max_v));
     this->placeholder_parser().set("filament_pre_cooling_temperature",    new ConfigOptionInts(remap_by_filament(m_config.filament_pre_cooling_temperature)));
     this->placeholder_parser().set("filament_pre_cooling_temperature_nc", new ConfigOptionInts(remap_by_filament(m_config.filament_pre_cooling_temperature_nc)));
     this->placeholder_parser().set("filament_cooling_before_tower",       new ConfigOptionFloats(remap_by_filament(m_config.filament_cooling_before_tower)));
@@ -11268,7 +11276,6 @@ void GCode::update_placeholder_parser_with_variant_params()
         // Fast purge mode uses filament_flush_temp_fast; Default is inert.
         bool use_fast_flush = m_config.prime_volume_mode == PrimeVolumeMode::pvmFast;
         auto flush_v_speed  = remap_by_filament(m_config.filament_flush_volumetric_speed);
-        auto filament_max_v = remap_by_filament(m_config.filament_max_volumetric_speed);
         auto flush_temps    = remap_by_filament(use_fast_flush ? m_config.filament_flush_temp_fast
                                                                : m_config.filament_flush_temp);
         for (size_t i = 0; i < num_filaments; ++i) {
@@ -11488,7 +11495,7 @@ std::string GCode::set_extruder(unsigned int new_filament_id, double print_z, bo
         }
         wipe_volume = std::max(0.f, wipe_volume-grab_purge_volume);
 
-        old_filament_e_feedrate = (int) (60.0 * m_config.filament_max_volumetric_speed.get_at(old_fi) / filament_area);
+        old_filament_e_feedrate = (int) (60.0 * m_config.machine_max_volumetric_speed.get_at(old_extruder_id) / filament_area);
         old_filament_e_feedrate = old_filament_e_feedrate == 0 ? 100 : old_filament_e_feedrate;
         //BBS: must clean m_start_gcode_filament
         m_start_gcode_filament = -1;
@@ -11500,11 +11507,11 @@ std::string GCode::set_extruder(unsigned int new_filament_id, double print_z, bo
         old_filament_e_feedrate = 200;
     }
     float wipe_length = wipe_volume / filament_area;
-    int new_filament_e_feedrate = (int)(60.0 * m_config.filament_max_volumetric_speed.get_at(new_fi) / filament_area);
+    int new_filament_e_feedrate = (int)(60.0 * m_config.machine_max_volumetric_speed.get_at(get_extruder_id(new_filament_id)) / filament_area);
     new_filament_e_feedrate = new_filament_e_feedrate == 0 ? 100 : new_filament_e_feedrate;
 
     // set volumetric speed of outer wall ,ignore per obejct,just use default setting
-    float outer_wall_volumetric_speed = get_outer_wall_volumetric_speed(m_config, *m_print, new_filament_id, (int)new_fi, get_extruder_id(new_filament_id));
+    float outer_wall_volumetric_speed = get_outer_wall_volumetric_speed(m_config, *m_print, new_filament_id, get_extruder_id(new_filament_id));
     float         wipe_avoid_pos_x            = 110.f;
     // Logical nozzle grouping (null on paths that don't populate it) + null-safe nozzle ids.
     auto group_result   = m_print->get_layered_nozzle_group_result();
@@ -11607,7 +11614,7 @@ std::string GCode::set_extruder(unsigned int new_filament_id, double print_z, bo
             size_t fi = get_filament_config_index(idx);
             flush_v_speed[idx] = m_print->config().filament_flush_volumetric_speed.get_at(fi);
             if (flush_v_speed[idx] == 0)
-                flush_v_speed[idx] = m_print->config().filament_max_volumetric_speed.get_at(fi);
+                flush_v_speed[idx] = m_print->config().machine_max_volumetric_speed.get_at(get_extruder_id((unsigned int) idx));
             flush_temps[idx] = use_fast_flush ? m_print->config().filament_flush_temp_fast.get_at(fi)
                                               : m_print->config().filament_flush_temp.get_at(fi);
             if (flush_temps[idx] == 0)

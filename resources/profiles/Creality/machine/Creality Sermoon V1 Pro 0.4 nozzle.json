@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Creality Sermoon V1 Pro 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"10"
+	],
 	"inherits": "fdm_creality_common",
 	"from": "system",
 	"setting_id": "s7iFo8yEpyRUvd5w",

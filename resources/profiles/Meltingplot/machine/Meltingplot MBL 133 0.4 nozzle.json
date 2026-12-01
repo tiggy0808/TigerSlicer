@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Meltingplot MBL 133 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"11"
+	],
 	"inherits": "fdm_machine_meltingplot_mbl",
 	"from": "system",
 	"setting_id": "wyroTvO4uFQPS3Se",

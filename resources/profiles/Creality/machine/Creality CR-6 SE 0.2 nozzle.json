@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Creality CR-6 SE 0.2 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"inherits": "fdm_creality_common",
 	"from": "system",
 	"setting_id": "ZvJ0fJYI5s9xW90V",

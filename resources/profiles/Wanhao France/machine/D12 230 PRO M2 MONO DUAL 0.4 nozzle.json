@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "D12 230 PRO M2 MONO DUAL 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"inherits": "fdm_machine_common",
 	"from": "system",
 	"setting_id": "KLLikpspEn2p4hr0",

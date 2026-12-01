@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Lulzbot Taz 6 0.5 nozzle",
+	"machine_max_volumetric_speed": [
+		"8"
+	],
 	"inherits": "fdm_machine_common",
 	"from": "system",
 	"setting_id": "xwPUM4RYNg01eOO6",

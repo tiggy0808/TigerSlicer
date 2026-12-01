@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Chuanying X1 0.25 Nozzle",
+	"machine_max_volumetric_speed": [
+		"2.8"
+	],
 	"inherits": "fdm_x1_common",
 	"from": "system",
 	"setting_id": "RxJHQLLqwjINiocE",

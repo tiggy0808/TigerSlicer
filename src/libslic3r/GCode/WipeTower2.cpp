@@ -1187,7 +1187,13 @@ void WipeTower2::set_extruder(size_t idx, const PrintConfig& config)
                                                                 : 0.75f * float(config.nozzle_diameter.get_at(nozzle_idx));
     }
 
-    float max_vol_speed = float(config.filament_max_volumetric_speed.get_at(idx));
+    // TigerSlicer: the volumetric limit is the printer nozzle's (machine_max_volumetric_speed).
+    float max_vol_speed = 0.f;
+    {
+        const std::vector<int> &filament_map = config.filament_map.values; // 1 based nozzle indices
+        const size_t nozzle_idx = idx < filament_map.size() && filament_map[idx] > 0 ? size_t(filament_map[idx] - 1) : 0;
+        max_vol_speed = float(config.machine_max_volumetric_speed.get_at(nozzle_idx));
+    }
     if (max_vol_speed!= 0.f)
         m_filpar[idx].max_e_speed = (max_vol_speed / filament_area());
 

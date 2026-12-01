@@ -1,6 +1,10 @@
 {
   "type": "machine",
   "name": "FELIX Food Switch 0.50mm nozzle",
+  "machine_max_volumetric_speed": [
+    "14.4",
+    "14.4"
+  ],
   "inherits": "fdm_felix_food_switch_common",
   "from": "system",
   "setting_id": "ek8J7xF71Jc5s1KH",

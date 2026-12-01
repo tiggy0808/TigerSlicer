@@ -3,6 +3,22 @@
 Downloads for every version are on the [Releases page](https://github.com/tiggy0808/TigerSlicer/releases).
 Technical notes for each release are in [docs/DEVELOPMENT_NOTES.md](docs/DEVELOPMENT_NOTES.md).
 
+## 0.1.1 (2026-12-01)
+
+**Changed**
+- **Max volumetric speed is now a printer setting.** It moved from the filament settings to
+  Printer settings > Extruder, with one value per nozzle: how much plastic a hotend can melt belongs to
+  the printer. Filaments no longer have a limit of their own.
+  - Every printer starts at 15 mm³/s, which is what PLA had. 246 printers whose manufacturer's own
+    profiles never go that high start lower, for example 2 mm³/s for Bambu Lab 0.2 mm nozzles and
+    12 mm³/s for many Creality printers. Raise it for a high flow hotend.
+  - **The limit no longer depends on the material.** TPU used to be held to 1.8 to 3.6 mm³/s, PPA and
+    PPS to 6, nylon to 10 and PETG to 12, with the fibre-filled versions a fifth lower. Now every
+    filament prints up to the printer's value, so lower it in the printer settings before printing a
+    material that melts slowly, or keep a copy of the printer preset for that material.
+  - A limit saved in your own filament presets or in older projects is ignored.
+  - Custom G-code that reads `filament_max_volumetric_speed` keeps working: it gets the printer's value.
+
 ## 0.1.0 (2026-11-22)
 
 **Now based on OrcaSlicer 2.5.2** (it was based on OrcaSlicer's code from August 2026). Everything

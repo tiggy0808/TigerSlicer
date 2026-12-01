@@ -297,7 +297,7 @@ TEST_CASE("update_values_to_printer_extruders expands one slot per (extruder x v
 
         DynamicPrintConfig filament_config;
         filament_config.option<ConfigOptionStrings>("filament_extruder_variant", true)->values = {"Direct Drive Standard", "Direct Drive High Flow"};
-        filament_config.option<ConfigOptionFloats>("filament_max_volumetric_speed", true)->values = {12., 20.};
+        filament_config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower", true)->values = {12., 20.};
 
         std::vector<std::vector<NozzleVolumeType>> nozzle_volume_types;
         int extruder_count = 2;
@@ -307,14 +307,14 @@ TEST_CASE("update_values_to_printer_extruders expands one slot per (extruder x v
             std::vector<int> variant_index = filament_config.update_values_to_printer_extruders(printer_config, extruder_count, count,
                 nozzle_volume_types, filament_options_with_variant, "", "filament_extruder_variant", 1, 2);
             REQUIRE(variant_index == std::vector<int>({0}));
-            REQUIRE(filament_config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->values == std::vector<double>({12.}));
+            REQUIRE(filament_config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower")->values == std::vector<double>({12.}));
         }
 
         SECTION("a High Flow filament volume type selects the High Flow column") {
             std::vector<int> variant_index = filament_config.update_values_to_printer_extruders(printer_config, extruder_count, count,
                 nozzle_volume_types, filament_options_with_variant, "", "filament_extruder_variant", 1, 2, nvtHighFlow);
             REQUIRE(variant_index == std::vector<int>({1}));
-            REQUIRE(filament_config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->values == std::vector<double>({20.}));
+            REQUIRE(filament_config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower")->values == std::vector<double>({20.}));
         }
     }
 
@@ -473,7 +473,7 @@ TEST_CASE("update_values_to_printer_extruders_for_multiple_filaments resolves pe
         config.option<ConfigOptionInts>("filament_self_index", true)->values = {1, 1, 2, 2};
         config.option<ConfigOptionStrings>("filament_extruder_variant", true)->values = {"Direct Drive Standard", "Direct Drive High Flow",
                                                                                          "Direct Drive Standard", "Direct Drive High Flow"};
-        config.option<ConfigOptionFloats>("filament_max_volumetric_speed", true)->values = {12., 20., 13., 21.};
+        config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower", true)->values = {12., 20., 13., 21.};
         config.option<ConfigOptionFloats>("fan_max_speed", true)->values = {15., 60., 20., 80.};
         config.option<ConfigOptionBools>("filament_multitool_ramming", true)->values = {false, true, false, true};
     };
@@ -494,7 +494,7 @@ TEST_CASE("update_values_to_printer_extruders_for_multiple_filaments resolves pe
         config.update_values_to_printer_extruders_for_multiple_filaments(config, extruder_count, count, filament_keys,
             "filament_self_index", "filament_extruder_variant");
 
-        REQUIRE(config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->values == std::vector<double>({12., 21.}));
+        REQUIRE(config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower")->values == std::vector<double>({12., 21.}));
         REQUIRE(config.option<ConfigOptionFloats>("fan_max_speed")->values == std::vector<double>({15., 80.}));
         REQUIRE(config.option<ConfigOptionBools>("filament_multitool_ramming")->values == std::vector<unsigned char>({0, 1}));
         REQUIRE(config.option<ConfigOptionStrings>("filament_extruder_variant")->values ==
@@ -517,7 +517,7 @@ TEST_CASE("update_values_to_printer_extruders_for_multiple_filaments resolves pe
             "filament_self_index", "filament_extruder_variant");
 
         // Hybrid resolves as Standard when no usable per-filament map exists
-        REQUIRE(config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->values == std::vector<double>({12., 13.}));
+        REQUIRE(config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower")->values == std::vector<double>({12., 13.}));
         REQUIRE(config.option<ConfigOptionInts>("filament_self_index")->values == std::vector<int>({1, 2}));
     }
 
@@ -525,7 +525,7 @@ TEST_CASE("update_values_to_printer_extruders_for_multiple_filaments resolves pe
         DynamicPrintConfig config = make_hybrid_printer_config();
         config.option<ConfigOptionInts>("filament_self_index", true)->values = {1, 1};
         config.option<ConfigOptionStrings>("filament_extruder_variant", true)->values = {"Direct Drive Standard", "Direct Drive High Flow"};
-        config.option<ConfigOptionFloats>("filament_max_volumetric_speed", true)->values = {12., 20.};
+        config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower", true)->values = {12., 20.};
         config.option<ConfigOptionInts>("filament_map", true)->values = {2};
         // sized to the (single) filament count: the producers guarantee sizing, so a
         // single-filament map is as trustworthy as any other and the explicit High Flow
@@ -539,7 +539,7 @@ TEST_CASE("update_values_to_printer_extruders_for_multiple_filaments resolves pe
         config.update_values_to_printer_extruders_for_multiple_filaments(config, extruder_count, count, filament_keys,
             "filament_self_index", "filament_extruder_variant");
 
-        REQUIRE(config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->values == std::vector<double>({20.}));
+        REQUIRE(config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower")->values == std::vector<double>({20.}));
         REQUIRE(config.option<ConfigOptionInts>("filament_self_index")->values == std::vector<int>({1}));
     }
 
@@ -563,7 +563,7 @@ TEST_CASE("update_values_to_printer_extruders_for_multiple_filaments resolves pe
             "filament_self_index", "filament_extruder_variant");
 
         // filament 1 keeps its extruder's Standard column, filament 2 its extruder's High Flow column
-        REQUIRE(config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->values == std::vector<double>({12., 21.}));
+        REQUIRE(config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower")->values == std::vector<double>({12., 21.}));
         REQUIRE(config.option<ConfigOptionInts>("filament_self_index")->values == std::vector<int>({1, 2}));
     }
 
@@ -592,7 +592,7 @@ TEST_CASE("update_values_to_printer_extruders_for_multiple_filaments resolves pe
                      Catch::Matchers::Approx(std::vector<double>({10., 10.})));
         REQUIRE_THAT(config.option<ConfigOptionFloatsNullable>("filament_ramming_volumetric_speed")->values,
                      Catch::Matchers::Approx(std::vector<double>({-1., -1.})));
-        REQUIRE(config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->values == std::vector<double>({12., 21.}));
+        REQUIRE(config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower")->values == std::vector<double>({12., 21.}));
     }
 
     // A single extruder whose only variant is Standard or High Flow; filament 1 defines both
@@ -606,7 +606,7 @@ TEST_CASE("update_values_to_printer_extruders_for_multiple_filaments resolves pe
         config.option<ConfigOptionInts>("filament_self_index", true)->values = {1, 1, 2};
         config.option<ConfigOptionStrings>("filament_extruder_variant", true)->values = {"Direct Drive Standard", "Direct Drive High Flow",
                                                                                          "Direct Drive Standard"};
-        config.option<ConfigOptionFloats>("filament_max_volumetric_speed", true)->values = {12., 20., 13.};
+        config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower", true)->values = {12., 20., 13.};
         config.option<ConfigOptionInts>("filament_map", true)->values = {1, 1};
         return config;
     };
@@ -627,7 +627,7 @@ TEST_CASE("update_values_to_printer_extruders_for_multiple_filaments resolves pe
         config.update_values_to_printer_extruders_for_multiple_filaments(config, extruder_count, count, filament_keys,
             "filament_self_index", "filament_extruder_variant");
 
-        REQUIRE(config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->values == speeds);
+        REQUIRE(config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower")->values == speeds);
         REQUIRE(config.option<ConfigOptionInts>("filament_self_index")->values == std::vector<int>({1, 2}));
     }
 
@@ -641,7 +641,7 @@ TEST_CASE("update_values_to_printer_extruders_for_multiple_filaments resolves pe
         config.update_values_to_printer_extruders_for_multiple_filaments(config, extruder_count, count, filament_keys,
             "filament_self_index", "filament_extruder_variant");
 
-        REQUIRE(config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->values == std::vector<double>({12., 13.}));
+        REQUIRE(config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower")->values == std::vector<double>({12., 13.}));
         REQUIRE(config.option<ConfigOptionInts>("filament_self_index")->values == std::vector<int>({1, 2}));
     }
 }

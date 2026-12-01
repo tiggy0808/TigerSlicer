@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Meltingplot CHX 350 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"11"
+	],
 	"inherits": "fdm_machine_meltingplot_chx",
 	"from": "system",
 	"setting_id": "gyTKYZ8qKgen4dOM",

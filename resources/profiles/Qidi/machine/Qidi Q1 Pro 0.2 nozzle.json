@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Qidi Q1 Pro 0.2 nozzle",
+	"machine_max_volumetric_speed": [
+		"14"
+	],
 	"inherits": "Qidi Q1 Pro 0.4 nozzle",
 	"from": "system",
 	"setting_id": "wp17yJNXUGPUMl5m",

@@ -7,6 +7,81 @@ OrcaSlicer. These are the maintainer's working notes, terse and written for some
 
 ---
 
+## 0.1.1 (2026-12-01)
+
+Theme: the max volumetric speed moves from the filament to the printer. Developed and verified on macOS;
+released for macOS first.
+
+### Max volumetric speed is a printer setting
+At the owner's request the volumetric limit is no longer a filament setting. The filaments are one per
+material for every printer, so a filament cannot know the hotend it is printed through.
+
+- **New option** `machine_max_volumetric_speed` (`ConfigOptionFloats`, mm³/s, minimum 0.5, default
+  `DEFAULT_MACHINE_MAX_VOLUMETRIC_SPEED` = 15 in `PrintConfig.hpp`, the value the PLA profile had). It is a
+  printer option (`s_Preset_printer_options`), per extruder (`init_extruder_option_keys`) and per nozzle
+  variant (`printer_options_with_variant_1`, like `hotend_heating_rate`), so after `Print::apply` it holds
+  one value per extruder. It is on Printer settings > Extruder, under Nozzle volume.
+- **Removed option** `filament_max_volumetric_speed`: its definition, the `PrintConfig` member, its place in
+  `s_Preset_filament_options` and `filament_options_with_variant`, the field on the filament tab and
+  `ConfigManipulation::check_filament_max_volumetric_speed`. `PrintConfigDef::handle_legacy` ignores the
+  key, so presets, projects and G-code configuration blocks that still have it load without a warning and
+  the value is dropped.
+- **Every read goes through the extruder**: `EXTRUDER_CONFIG(machine_max_volumetric_speed)` in
+  `GCode::_extrude` (auto speed, the clamp, the clamp after resonance avoidance, the overhang reference
+  speed), `get_outer_wall_volumetric_speed()` (it lost its filament column argument), the tool change
+  feedrates and flush speed fallbacks in `GCode.cpp`, `WipeTower::set_extruder` and
+  `WipeTower2::set_extruder` (through `filament_map`), and `CalibPressureAdvance::find_optimal_PA_speed`.
+- **Custom G-code**: 42 bundled start G-codes read `filament_max_volumetric_speed[...]`, and users' own may.
+  `GCode::update_placeholder_parser_with_variant_params()` still sets that placeholder, one value per
+  filament, from the limit of the nozzle the filament prints through.
+- **Calibration**: the calibration builder's print speed test raises the printer's limit to 200 instead of
+  the filament's. The device calibration code (`CalibUtils.cpp`, `CalibrationWizard.cpp`,
+  `CalibrationWizardPresetPage.cpp`, `ExtrusionCalibration.cpp`) reads the selected printer's limit through
+  `selected_printer_max_volumetric_speed()`; the device "max volumetric speed" wizard puts its result into
+  the printer settings (unsaved) instead of saving a new filament preset.
+- **Filament adaptive volumetric speed** (`filament_adaptive_volumetric_speed`,
+  `volumetric_speed_coefficients`) stays a filament setting; its fitted value is still combined with the
+  limit by taking the lower one.
+- **Profiles**: the key is gone from the 71 library filament profiles and templates, the 12 new-filament
+  templates and `scripts/tigerslicer_filaments.py` (the `vol` column). `scripts/tigerslicer_printer_flow.py`
+  (new) writes `machine_max_volumetric_speed` into the printer profiles whose manufacturer never reaches the
+  default: per printer and nozzle, the highest `filament_max_volumetric_speed` among the manufacturer's own
+  filament profiles compatible with it in OrcaSlicer 2.5.2 (TigerSlicer ships none; pass the script an
+  OrcaSlicer checkout's `resources/profiles`), written when it is below 15. 246 of 1,190 printers in 25
+  vendors got a value (132 of them 12; the Bambu Lab 0.2 mm nozzles 2); those vendors' versions and
+  `OrcaFilamentLibrary.json` were raised so installed copies update. Filaments whose compatibility is a
+  condition expression are not evaluated by the script.
+
+Consequences to know:
+- The limit is the same for every material. The library had 1.8 to 3.6 for TPU, 5 for PEEK, PEKK and PEI,
+  6 for PPA and PPS, 10 for nylons and PP, 12 for PETG, PCTG and PC, 14 for ASA, 15 for PLA and 16 for ABS,
+  and 0.8 times that for the CF and GF versions. All of them now print up to the printer's value.
+- Printers with large nozzles keep 15 by default, as before (PLA's 15 applied to them too).
+- A user's own printer preset that inherits a bundled one takes that printer's value; a detached one, or a
+  project from another slicer, takes 15.
+- Tests that relied on the old option default of 2 mm³/s now run with 15 unless they set the limit. The
+  reference hash tests (`test_print.cpp` "Default settings print the same moves...", the three in
+  `test_non_planar.cpp`), `test_cooling.cpp` "Overhang fan transitions..." and `test_multifilament.cpp`
+  "Toolchange temperature commands..." set the limit to 2 so that their recorded values stay valid; the
+  MSVC hashes were not run again on Windows after this change.
+- The value is read by extruder index. A printer that offers several nozzle types on one extruder at the
+  same time (Bambu Lab's hybrid nozzle racks) keeps more than one slot per extruder after `Print::apply`,
+  and reads the wrong slot there, as `hotend_heating_rate` does.
+- A limit of 0 can only come from a file. The clamps then leave speeds alone and automatic speed (a speed
+  setting of 0) uses the default.
+- The device calibration screens read the limit of the selected printer's first nozzle.
+
+Verification (macOS arm64): the app builds and starts with throwaway data folders (a user printer preset on
+the Prusa CORE One L HF with its own limit plus a user filament preset that still has the old key; a Bambu
+Lab X1 Carbon 0.2 nozzle, which carries per-variant values), no error lines in the logs. `ctest`: 4,005 of
+4,009 pass; the four that fail are the compiler-dependent reference hashes, as before (with the limit at 2,
+the gt2_teeth classic case matches its MSVC hash on macOS too). New tests: `tests/fff_print/
+test_printer_flow_limit.cpp` (`[PrinterFlowLimit]`, 7 cases: the option's registration, the old key being
+dropped, the limit holding at 2, 6 and 15 mm³/s, one limit per nozzle on a two-nozzle printer, filaments
+sharing a nozzle, the custom G-code placeholder and configuration block, and the bundled profiles). Not
+verified: the field in the printer tab was not looked at, nothing was printed, the device calibration
+changes were not run on a printer, Windows was not built.
+
 ## 0.1.0 (2026-11-22)
 
 Theme: TigerSlicer moves from OrcaSlicer's code of August 2026 to OrcaSlicer 2.5.2. The version goes to

@@ -58,7 +58,7 @@ static void two_cubes(Print &print, Model &model, std::initializer_list<ConfigBa
     meshes.push_back(std::move(right));
     DynamicPrintConfig config = DynamicPrintConfig::full_print_config();
     config.set_deserialize_strict({{"layer_height", 0.2}, {"initial_layer_print_height", 0.2}, {"z_hop", 0}, {"skirt_loops", 0},
-                                   {"brim_type", "no_brim"}, {"slow_down_for_layer_cooling", "0"}, {"filament_max_volumetric_speed", "100"}});
+                                   {"brim_type", "no_brim"}, {"slow_down_for_layer_cooling", "0"}, {"machine_max_volumetric_speed", "100"}});
     config.set_deserialize_strict(global);
     const std::vector<std::vector<ConfigBase::SetDeserializeItem>> per_object{std::move(first), std::move(second)};
     init_print(std::move(meshes), print, model, config, &per_object, /*arrange=*/false);

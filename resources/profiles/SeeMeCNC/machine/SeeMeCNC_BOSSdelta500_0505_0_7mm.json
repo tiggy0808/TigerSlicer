@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "SeeMeCNC BOSSdelta 500 0505 0.7 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"from": "System",
 	"setting_id": "wOVFwA2YO9lmLsUl",
 	"instantiation": "true",

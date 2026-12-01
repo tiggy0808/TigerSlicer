@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Prusa MINIIS 0.25 nozzle",
+	"machine_max_volumetric_speed": [
+		"14"
+	],
 	"inherits": "Prusa MINIIS 0.4 nozzle",
 	"from": "system",
 	"setting_id": "BsGxNOxIqRKF8c2X",

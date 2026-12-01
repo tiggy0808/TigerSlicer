@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Flashforge AD5X 0.25 nozzle",
+	"machine_max_volumetric_speed": [
+		"8"
+	],
 	"inherits": "Flashforge Adventurer 5M 0.25 Nozzle",
 	"from": "system",
 	"setting_id": "LyLdzfhgxndhsc7w",

@@ -454,10 +454,9 @@ void ExtrusionCalibration::on_click_cali(wxCommandEvent& event)
                     try {
                         bed_temp = get_bed_temp(&it->config);
                         const ConfigOptionInts* nozzle_temp_opt = it->config.option<ConfigOptionInts>("nozzle_temperature");
-                        const ConfigOptionFloats* speed_opt = it->config.option<ConfigOptionFloats>("filament_max_volumetric_speed");
-                        if (nozzle_temp_opt && speed_opt) {
+                        if (nozzle_temp_opt) {
                             nozzle_temp = nozzle_temp_opt->get_at(0);
-                            max_volumetric_speed = speed_opt->get_at(0);
+                            max_volumetric_speed = float(selected_printer_max_volumetric_speed()); // TigerSlicer: the printer's limit
                             if (bed_temp >= 0 && nozzle_temp >= 0 && max_volumetric_speed >= 0) {
                                 int curr_tray_id = ams_id * 4 + tray_id;
                                 if (tray_id == VIRTUAL_TRAY_MAIN_ID)
@@ -574,10 +573,9 @@ void ExtrusionCalibration::on_click_save(wxCommandEvent &event)
                 if (obj) {
                     bed_temp    = get_bed_temp(&it->config);
                     const ConfigOptionInts* nozzle_temp_opt = it->config.option<ConfigOptionInts>("nozzle_temperature");
-                    const ConfigOptionFloats* speed_opt = it->config.option<ConfigOptionFloats>("filament_max_volumetric_speed");
-                    if (nozzle_temp_opt && speed_opt) {
+                    if (nozzle_temp_opt) {
                         nozzle_temp = nozzle_temp_opt->get_at(0);
-                        max_volumetric_speed = speed_opt->get_at(0);
+                        max_volumetric_speed = float(selected_printer_max_volumetric_speed()); // TigerSlicer: the printer's limit
                     }
                     setting_id = it->setting_id;
                     name = it->name;
@@ -797,14 +795,8 @@ void ExtrusionCalibration::update_filament_info()
                 m_bed_temp->GetTextCtrl()->SetValue(bed_temp_text);
 
                 // update max flow speed
-                ConfigOption* opt_flow_speed = filament_it->config.option("filament_max_volumetric_speed");
-                if (opt_flow_speed) {
-                    ConfigOptionFloats* opt_flow_floats = dynamic_cast<ConfigOptionFloats*>(opt_flow_speed);
-                    if (opt_flow_floats) {
-                        wxString flow_val_text = wxString::Format("%0.2f", opt_flow_floats->get_at(0));
-                        m_max_flow_ratio->GetTextCtrl()->SetValue(flow_val_text);
-                    }
-                }
+                // TigerSlicer: the volumetric limit is the printer's
+                m_max_flow_ratio->GetTextCtrl()->SetValue(wxString::Format("%0.2f", selected_printer_max_volumetric_speed()));
             }
         }
     }

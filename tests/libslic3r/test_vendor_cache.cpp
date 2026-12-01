@@ -135,11 +135,11 @@ void write_full_vendor_tree(const fs::path& dir, const std::string& vendor, cons
     std::ofstream((dir / vendor / "filament" / "base.json").string())
         << R"({"type":"filament","name":")" << vendor
         << R"( Base PLA","from":"system","instantiation":"false","filament_id":"GFA_base","filament_cost":"42",)"
-        << R"("activate_air_filtration":["1"],"filament_max_volumetric_speed":["12"]})";
+        << R"("activate_air_filtration":["1"],"filament_minimal_purge_on_wipe_tower":["12"]})";
     std::ofstream((dir / vendor / "filament" / "template.json").string())
         << R"({"type":"filament","name":")" << vendor << R"( dual template","from":"system","instantiation":"false",)"
         << R"("filament_extruder_variant":["Direct Drive Standard","Direct Drive High Flow"],)"
-        << R"("filament_max_volumetric_speed":["20","22"],"filament_flush_temp":["0","0"]})";
+        << R"("filament_minimal_purge_on_wipe_tower":["20","22"],"filament_flush_temp":["0","0"]})";
     std::ofstream((dir / vendor / "filament" / "pla.json").string())
         << R"({"type":"filament","name":")" << vendor
         << R"( PLA @0.4","from":"system","instantiation":"true","filament_id":"GFA00","filament_cost":"20",)"
@@ -191,14 +191,14 @@ std::vector<FixtureEntry> write_layered_filaments(const fs::path& dir, const std
     };
     std::ofstream((dir / vendor / "filament" / "base.json").string())
         << R"({"type":"filament","name":")" << entries[0].name << R"(","from":"system","instantiation":"false",)"
-        << R"("filament_id":"GFA_base","filament_cost":"42","filament_max_volumetric_speed":["12"]})";
+        << R"("filament_id":"GFA_base","filament_cost":"42","filament_minimal_purge_on_wipe_tower":["12"]})";
     std::ofstream((dir / vendor / "filament" / "mid.json").string())
         << R"({"type":"filament","name":")" << entries[1].name << R"(","from":"system","instantiation":"false",)"
         << R"("inherits":")" << entries[0].name << R"(","filament_flow_ratio":"0.95"})";
     std::ofstream((dir / vendor / "filament" / "template.json").string())
         << R"({"type":"filament","name":")" << entries[2].name << R"(","from":"system","instantiation":"false",)"
         << R"("filament_extruder_variant":["Direct Drive Standard","Direct Drive High Flow"],)"
-        << R"("filament_max_volumetric_speed":["20","22"]})";
+        << R"("filament_minimal_purge_on_wipe_tower":["20","22"]})";
     for (int i = 0; i < leaves; ++ i) {
         const size_t parent  = i % 2;
         const bool   include = i % 3 == 0;
@@ -2196,7 +2196,7 @@ TEST_CASE("an included template's keys land on the preset, between the parent's 
 
     const Preset* silk = bundle.filaments.find_preset("Acme Silk PLA @0.4", false);
     REQUIRE(silk != nullptr);
-    const auto* speed = silk->config.option<ConfigOptionFloats>("filament_max_volumetric_speed");
+    const auto* speed = silk->config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower");
     REQUIRE(speed != nullptr);
     CHECK(speed->values == std::vector<double>{20., 22.});                     // the include wins over the parent
     const auto* flush = silk->config.option<ConfigOptionInts>("filament_flush_temp");
@@ -2225,7 +2225,7 @@ TEST_CASE("an include listed after the preset that names it is an error, and the
     CHECK(pr->config.opt_string("machine_start_gcode") != "G28 ; template");
     const Preset* silk = bundle.filaments.find_preset("Acme Silk PLA @0.4", false);
     REQUIRE(silk != nullptr);
-    CHECK(silk->config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->values == std::vector<double>{12.});
+    CHECK(silk->config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower")->values == std::vector<double>{12.});
 }
 
 TEST_CASE("an include listed after the preset that names it is missing from the cache load too", "[VendorCache]")
@@ -2248,7 +2248,7 @@ TEST_CASE("an include listed after the preset that names it is missing from the 
     CHECK(pr->config.opt_string("machine_start_gcode") != "G28 ; template");
     const Preset* silk = from_cache.filaments.find_preset("Acme Silk PLA @0.4", false);
     REQUIRE(silk != nullptr);
-    const auto& speed = silk->config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->values;
+    const auto& speed = silk->config.option<ConfigOptionFloats>("filament_minimal_purge_on_wipe_tower")->values;
     REQUIRE(speed.size() == 1);
     CHECK_THAT(speed.front(), WithinAbs(12., 1e-9));
 }

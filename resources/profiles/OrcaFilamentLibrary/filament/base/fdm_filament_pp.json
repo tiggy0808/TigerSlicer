@@ -34,9 +34,6 @@
 	"filament_density": [
 		"0.93"
 	],
-	"filament_max_volumetric_speed": [
-		"12"
-	],
 	"filament_multitool_ramming_flow": [
 		"12"
 	],

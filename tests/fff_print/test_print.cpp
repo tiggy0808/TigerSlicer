@@ -1441,6 +1441,8 @@ TEST_CASE("Default settings print the same moves as before the small feature opt
     for (const Case &c : cases) {
         DynamicPrintConfig config = DynamicPrintConfig::full_print_config();
         config.set_deserialize_strict("wall_generator", c.wall_generator);
+        // The hashes were recorded while the volumetric limit was the old option default of 2 mm³/s.
+        config.set_deserialize_strict("machine_max_volumetric_speed", "2");
         const uint64_t hash = motion_hash(slice({c.mesh}, config));
         CAPTURE(mesh_names.at(c.mesh), c.wall_generator, hash);
         CHECK(hash == c.hash);
@@ -1711,7 +1713,7 @@ TEST_CASE("Belt printers use first-layer settings only where a wall rests on the
         { "initial_layer_speed",            10 },
         { "outer_wall_speed",               40 },
         { "slow_down_layers",               slow_down_layers },
-        { "filament_max_volumetric_speed",  20 },
+        { "machine_max_volumetric_speed",  20 },
         { "slow_down_for_layer_cooling",    0 },
         { "set_other_flow_ratios",          1 },
         { "first_layer_flow_ratio",         0.8 },

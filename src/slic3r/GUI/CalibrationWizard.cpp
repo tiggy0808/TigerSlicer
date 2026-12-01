@@ -2,6 +2,7 @@
 #include "CalibUtils.hpp"
 #include "I18N.hpp"
 #include "GUI_App.hpp"
+#include "Tab.hpp"
 #include "slic3r/Utils/NetworkAgent.hpp"
 #include "MsgDialog.hpp"
 #include "CalibrationWizardPage.hpp"
@@ -676,10 +677,9 @@ static bool get_preset_info(const DynamicConfig& config, const BedType plate_typ
 {
     const ConfigOptionInts* nozzle_temp_opt = config.option<ConfigOptionInts>("nozzle_temperature");
     const ConfigOptionInts* opt_bed_temp_ints = config.option<ConfigOptionInts>(get_bed_temp_key(plate_type));
-    const ConfigOptionFloats* speed_opt = config.option<ConfigOptionFloats>("filament_max_volumetric_speed");
-    if (nozzle_temp_opt && speed_opt && opt_bed_temp_ints) {
+    if (nozzle_temp_opt && opt_bed_temp_ints) {
         nozzle_temp = nozzle_temp_opt->get_at(0);
-        max_volumetric_speed = speed_opt->get_at(0);
+        max_volumetric_speed = float(selected_printer_max_volumetric_speed()); // TigerSlicer: the printer's limit
         bed_temp = opt_bed_temp_ints->get_at(0);
         if (bed_temp >= 0 && nozzle_temp >= 0 && max_volumetric_speed >= 0) {
             return true;
@@ -1762,14 +1762,7 @@ void MaxVolumetricSpeedWizard::on_cali_start()
 
 void MaxVolumetricSpeedWizard::on_cali_save()
 {
-    std::string old_preset_name;
-    std::string new_preset_name;
-
-    CalibrationPresetPage *preset_page = (static_cast<CalibrationPresetPage *>(preset_step->page));
-    std::map<int, Preset *> selected_filaments = get_cached_selected_filament(curr_obj);
-    if (!selected_filaments.empty()) {
-        old_preset_name = selected_filaments.begin()->second->name;
-    }
+    std::string new_preset_name; // asked for by the save page; no preset is saved under it any more
 
     double value = 0;
     CalibrationMaxVolumetricSpeedSavePage *save_page = (static_cast<CalibrationMaxVolumetricSpeedSavePage *>(save_step->page));
@@ -1778,20 +1771,20 @@ void MaxVolumetricSpeedWizard::on_cali_save()
         return;
     }
 
-    if (!CalibUtils::validate_input_name(new_preset_name))
+    // TigerSlicer: the volumetric limit is a printer setting, so the result goes to the printer settings
+    // (every nozzle variant) instead of a new filament preset.
+    Tab *printer_tab = wxGetApp().get_tab(Preset::TYPE_PRINTER);
+    if (printer_tab == nullptr || printer_tab->get_config() == nullptr)
         return;
+    DynamicPrintConfig new_config = *printer_tab->get_config();
+    const ConfigOptionFloats *old_limit = new_config.option<ConfigOptionFloats>("machine_max_volumetric_speed");
+    // The save page accepts 0; the option's own minimum is 0.5.
+    new_config.set_key_value("machine_max_volumetric_speed",
+                             new ConfigOptionFloats(std::max<size_t>(1, old_limit == nullptr ? 0 : old_limit->values.size()),
+                                                    std::max(0.5, value)));
+    printer_tab->load_config(new_config);
 
-    std::map<std::string, ConfigOption *> key_value_map;
-    key_value_map.insert(std::make_pair("filament_max_volumetric_speed", new ConfigOptionFloats{ value }));
-
-    wxString message;
-    if (!save_preset(old_preset_name, new_preset_name, key_value_map, message)) {
-        MessageDialog error_msg_dlg(nullptr, message, wxEmptyString, wxICON_WARNING | wxOK);
-        error_msg_dlg.ShowModal();
-        return;
-    }
-
-    MessageDialog msg_dlg(nullptr, _L("Max volumetric speed calibration result has been saved to preset."), wxEmptyString, wxOK);
+    MessageDialog msg_dlg(nullptr, _L("The max volumetric speed was set in the printer settings. Save the printer preset to keep it."), wxEmptyString, wxOK);
     msg_dlg.ShowModal();
     back_preset_info(curr_obj, true);
     show_step(start_step);

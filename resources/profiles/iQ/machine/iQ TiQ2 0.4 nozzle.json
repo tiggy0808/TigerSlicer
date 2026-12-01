@@ -1,6 +1,10 @@
 {
 	"type": "machine",
 	"name": "iQ TiQ2 0.4 Nozzle",
+	"machine_max_volumetric_speed": [
+		"12",
+		"12"
+	],
 	"inherits": "fdm_tiq_common",
 	"from": "system",
 	"setting_id": "y69zlNoa8dYh0lzV",

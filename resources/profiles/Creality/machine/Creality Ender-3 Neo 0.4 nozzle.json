@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Creality Ender-3 Neo 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"10"
+	],
 	"inherits": "fdm_creality_common",
 	"from": "system",
 	"setting_id": "kj6ydR2Vq7vxm1eo",

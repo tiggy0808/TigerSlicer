@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Artillery Sidewinder X2 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"inherits": "fdm_machine_common",
 	"from": "system",
 	"setting_id": "cUhse9TrF7ElM5dh",

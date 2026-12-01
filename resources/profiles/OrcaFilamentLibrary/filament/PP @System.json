@@ -33,9 +33,6 @@
     "fan_max_speed": [
         "50"
     ],
-    "filament_max_volumetric_speed": [
-        "10"
-    ],
     "filament_density": [
         "0.9"
     ],

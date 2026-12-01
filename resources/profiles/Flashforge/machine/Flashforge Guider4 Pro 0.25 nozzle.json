@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Flashforge Guider4 Pro 0.25 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"inherits": "Flashforge Adventurer 5M Pro 0.25 Nozzle",
 	"from": "system",
 	"setting_id": "JsOG0rK4CtdAkccy",

@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Creality Ender-3 S1 Sonic 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"8"
+	],
 	"inherits": "fdm_creality_common",
 	"from": "system",
 	"setting_id": "S7bteie7d5ZpBHTK",

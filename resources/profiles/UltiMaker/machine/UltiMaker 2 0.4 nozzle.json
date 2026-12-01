@@ -1,6 +1,9 @@
 {
   "type": "machine",
   "name": "UltiMaker 2 0.4 nozzle",
+  "machine_max_volumetric_speed": [
+    "8"
+  ],
   "inherits": "fdm_machine_common",
   "from": "system",
   "setting_id": "Jl8sUeuACVyrnrst",

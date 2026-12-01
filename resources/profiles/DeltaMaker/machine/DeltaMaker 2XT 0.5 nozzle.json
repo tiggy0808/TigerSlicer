@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "DeltaMaker 2XT 0.5 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"inherits": "fdm_machine_common",
 	"from": "system",
 	"setting_id": "OdZvaBNZMQ92kyMg",

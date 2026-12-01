@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Creality CR-20 Pro 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"10"
+	],
 	"inherits": "fdm_creality_common",
 	"from": "system",
 	"setting_id": "CQgwdo8OEISIMGmT",

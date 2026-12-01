@@ -1,6 +1,10 @@
 {
 	"type": "machine",
 	"name": "re3D Terabot 4 0.8 nozzle",
+	"machine_max_volumetric_speed": [
+		"12",
+		"12"
+	],
 	"inherits": "fdm_re3D_common",
 	"setting_id": "EsfqTpN28Qmlaov3",
 	"instantiation": "true",

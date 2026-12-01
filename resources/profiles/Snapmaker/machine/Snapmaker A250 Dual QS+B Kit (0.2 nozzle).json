@@ -1,6 +1,10 @@
 {
 	"type": "machine",
 	"name": "Snapmaker A250 Dual QS+B Kit (0.2 nozzle)",
+	"machine_max_volumetric_speed": [
+		"14",
+		"14"
+	],
 	"inherits": "fdm_a250_dual_qs_bk",
 	"from": "system",
 	"setting_id": "4UhrgxofVvD8MfdX",

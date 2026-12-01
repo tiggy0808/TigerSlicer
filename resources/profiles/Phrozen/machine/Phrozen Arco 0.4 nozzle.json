@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Phrozen Arco 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"inherits": "fdm_machine_common",
 	"from": "User",
 	"setting_id": "lvaYKTUZr5C9jSwk",

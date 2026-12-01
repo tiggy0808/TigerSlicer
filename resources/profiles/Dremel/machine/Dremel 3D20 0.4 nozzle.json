@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Dremel 3D20 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"9"
+	],
 	"inherits": "fdm_dremel_common",
 	"from": "system",
 	"setting_id": "7irNPRvRXZYx348l",

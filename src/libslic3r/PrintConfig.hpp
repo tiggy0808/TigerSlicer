@@ -211,6 +211,9 @@ enum class IroningType {
 // Smallest usable ironing line spacing. Anything tighter yields an unprintable number of lines,
 // and zero stops the fillers from making progress.
 constexpr double IRONING_SPACING_MIN = 0.05;
+// TigerSlicer: the volumetric limit of a printer that does not set machine_max_volumetric_speed (mm³/s).
+// It is what the PLA profile allowed while the limit was a filament setting.
+constexpr double DEFAULT_MACHINE_MAX_VOLUMETRIC_SPEED = 15.;
 
 //BBS
 enum class WallInfillOrder {
@@ -1799,7 +1802,6 @@ PRINT_CONFIG_CLASS_DEFINE(
     ((ConfigOptionFloats,              filament_cost))
     ((ConfigOptionStrings,             default_filament_colour))
     ((ConfigOptionInts,                temperature_vitrification))  //BBS
-    ((ConfigOptionFloats,              filament_max_volumetric_speed))
     ((ConfigOptionInts,                required_nozzle_HRC))
     ((ConfigOptionEnum<FilamentMapMode>, filament_map_mode))
     ((ConfigOptionInts,                filament_map))
@@ -2104,6 +2106,8 @@ PRINT_CONFIG_CLASS_DERIVED_DEFINE(
     ((ConfigOptionPoint,              best_object_pos))
     ((ConfigOptionFloats,             slow_down_min_speed))
     ((ConfigOptionFloats,             nozzle_diameter))
+    // TigerSlicer: the volumetric limit of each nozzle (mm³/s); replaces the filament's limit
+    ((ConfigOptionFloats,             machine_max_volumetric_speed))
     ((ConfigOptionBool,               ooze_prevention))
     ((ConfigOptionString,             filename_format))
     ((ConfigOptionStrings,            post_process))

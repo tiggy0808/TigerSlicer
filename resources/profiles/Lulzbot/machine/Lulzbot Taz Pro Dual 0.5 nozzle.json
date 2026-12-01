@@ -1,6 +1,10 @@
 {
 	"type": "machine",
 	"name": "Lulzbot Taz Pro Dual 0.5 nozzle",
+	"machine_max_volumetric_speed": [
+		"8",
+		"8"
+	],
 	"inherits": "Lulzbot Taz Pro Common",
 	"from": "system",
 	"setting_id": "sRWzLKWRYOU1YBQX",

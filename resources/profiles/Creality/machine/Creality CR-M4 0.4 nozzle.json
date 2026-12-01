@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Creality CR-M4 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"10"
+	],
 	"inherits": "fdm_creality_common",
 	"from": "system",
 	"setting_id": "8j6T4rBpObLegPyx",

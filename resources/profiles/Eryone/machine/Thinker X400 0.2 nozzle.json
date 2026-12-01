@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Thinker X400 0.2 nozzle",
+	"machine_max_volumetric_speed": [
+		"2"
+	],
 	"inherits": "Thinker X400 0.4 nozzle",
 	"from": "system",
 	"setting_id": "hMvy9QaXQyM7tGke",

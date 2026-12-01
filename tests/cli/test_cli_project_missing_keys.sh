@@ -72,7 +72,7 @@ with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED
             for key in ("top_shell_layers", "extruder_clearance_height_to_rod"):
                 expected[key] = config[key]
                 config[key] = str(int(float(config[key])) + 1)
-            for key in ("filament_cost", "filament_max_volumetric_speed"):
+            for key in ("filament_cost", "filament_minimal_purge_on_wipe_tower"):
                 expected[key] = config[key]
                 # Written as the slicer writes them, so the value a project keeps reads back the same.
                 config[key] = ["%g" % (float(v) + 1) for v in config[key]]

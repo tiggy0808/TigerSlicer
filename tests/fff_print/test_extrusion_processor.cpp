@@ -367,7 +367,7 @@ DynamicPrintConfig caged_overhang_config(const char* wall_generator){
         {"overhang_3_4_speed", "30"},
         {"overhang_4_4_speed", "10"},
         {"bridge_speed", "50"},
-        {"filament_max_volumetric_speed", "22"},
+        {"machine_max_volumetric_speed", "22"},
         {"slow_down_for_layer_cooling", "0"},
         {"slow_down_layers", "0"}, // Nothing but the overhang settings may lower a wall speed
     });
@@ -781,7 +781,7 @@ TEST_CASE("Bridge infill keeps bridge speed with curled perimeter slowdown", "[E
         {"overhang_3_4_speed", "30"},
         {"overhang_4_4_speed", "10"},
         {"bridge_speed", "45"},
-        {"filament_max_volumetric_speed", "1000"},
+        {"machine_max_volumetric_speed", "1000"},
         {"slow_down_for_layer_cooling", "0"},
         {"slow_down_layers", "0"},
     });

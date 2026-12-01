@@ -43,9 +43,6 @@
 	"filament_flow_ratio": [
 		"0.96"
 	],
-	"filament_max_volumetric_speed": [
-		"8"
-	],
 	"filament_multitool_ramming_flow": [
 		"8"
 	],

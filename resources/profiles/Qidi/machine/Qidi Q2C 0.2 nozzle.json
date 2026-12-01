@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Qidi Q2C 0.2 nozzle",
+	"machine_max_volumetric_speed": [
+		"2"
+	],
 	"inherits": "Qidi Q2C 0.4 nozzle",
 	"from": "system",
 	"setting_id": "2uuRLbBZvLKjlVli",

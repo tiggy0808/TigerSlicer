@@ -457,7 +457,7 @@ void prepare_profiles(Setting setting, double first, double largest, DynamicPrin
         no_cooling_slowdown(filament);
         set_all<ConfigOptionBools>(print, "enable_overhang_speed", (unsigned char) false);
         // The test shows what happens at the speed asked for, not at the volumetric limit.
-        raise_limit(filament, "filament_max_volumetric_speed", 200.);
+        raise_limit(printer, "machine_max_volumetric_speed", 200.);
         raise_limit(printer, "machine_max_speed_x", largest);
         raise_limit(printer, "machine_max_speed_y", largest);
         break;

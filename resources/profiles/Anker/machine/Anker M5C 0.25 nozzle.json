@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Anker M5C 0.25 nozzle",
+	"machine_max_volumetric_speed": [
+		"3"
+	],
 	"inherits": "fdm_marlin_common",
 	"from": "system",
 	"setting_id": "rvdyXQTYJawcfGrp",

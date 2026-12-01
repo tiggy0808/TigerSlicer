@@ -127,8 +127,9 @@ static std::string slice_as_recorded(const std::string &mode, Print &print, bool
 {
     Model              model;
     DynamicPrintConfig config = DynamicPrintConfig::full_print_config();
+    // The hashes were recorded while the volumetric limit was the old option default of 2 mm³/s.
     config.set_deserialize_strict({{"nozzle_diameter", "0.4"}, {"layer_height", 0.2}, {"initial_layer_print_height", 0.2},
-                                   {"non_planar_mode", mode}});
+                                   {"non_planar_mode", mode}, {"machine_max_volumetric_speed", "2"}});
     print.set_experimental_features_enabled(experimental);
     init_print({dome_block()}, print, model, config);
     print.process();

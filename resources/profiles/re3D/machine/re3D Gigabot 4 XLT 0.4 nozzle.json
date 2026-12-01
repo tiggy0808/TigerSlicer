@@ -1,6 +1,10 @@
 {
 	"type": "machine",
 	"name": "re3D Gigabot 4 XLT 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"12",
+		"12"
+	],
 	"inherits": "fdm_re3D_common",
 	"setting_id": "UrYpMJff1UulWnSk",
 	"instantiation": "true",

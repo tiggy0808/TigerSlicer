@@ -153,6 +153,23 @@ wxString get_nozzle_volume_type_name(NozzleVolumeType type)
     return wxString();
 }
 
+// TigerSlicer: the volumetric limit is a printer setting, one value per nozzle variant.
+static double printer_max_volumetric_speed(const DynamicPrintConfig &printer_config, int extruder_id, ExtruderType extruder_type, NozzleVolumeType nozzle_volume_type)
+{
+    const ConfigOptionFloats *opt = printer_config.option<ConfigOptionFloats>("machine_max_volumetric_speed");
+    if (opt == nullptr || opt->values.empty())
+        return DEFAULT_MACHINE_MAX_VOLUMETRIC_SPEED;
+    return opt->get_at(get_index_for_extruder_parameter(printer_config, "machine_max_volumetric_speed", extruder_id, extruder_type, nozzle_volume_type));
+}
+
+double selected_printer_max_volumetric_speed()
+{
+    const PresetBundle       *bundle = wxGetApp().preset_bundle;
+    const ConfigOptionFloats *opt    = bundle == nullptr ? nullptr :
+        bundle->printers.get_edited_preset().config.option<ConfigOptionFloats>("machine_max_volumetric_speed");
+    return opt == nullptr || opt->values.empty() ? DEFAULT_MACHINE_MAX_VOLUMETRIC_SPEED : opt->get_at(0);
+}
+
 void update_speed_parameter( const std::string& key)
 {
     auto preset_bundle   = wxGetApp().preset_bundle;
@@ -172,8 +189,9 @@ void update_speed_parameter( const std::string& key)
     Flow flow = Flow(line_width, layer_height, nozzle_diameter);
 
     for (size_t i = 0; i < extruder_nums; ++i) {
-        int index = get_index_for_extruder_parameter(filament_config, "filament_max_volumetric_speed", i, ExtruderType(extruder_types[i]), NozzleVolumeType(nozzle_volume_types[i]));
-        double filament_max_volumetric_speed = filament_config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->get_at(index);
+        // TigerSlicer: the volumetric limit is the printer nozzle's
+        double filament_max_volumetric_speed = printer_max_volumetric_speed(printer_config, int(i), ExtruderType(extruder_types[i]), NozzleVolumeType(nozzle_volume_types[i]));
+        int index = 0;
         double max_speed = filament_max_volumetric_speed / flow.mm3_per_mm();
 
         index = get_index_for_extruder_parameter(print_config, key, i, ExtruderType(extruder_types[i]), NozzleVolumeType(nozzle_volume_types[i]));
@@ -201,9 +219,10 @@ std::vector<double> generate_max_speed_parameter_value(const std::string &key, c
     speed_values.reserve(extruder_nums * nozzle_volume_types.size());
 
     for (size_t i = 0; i < extruder_nums; ++i) {
-        int    index                         = get_index_for_extruder_parameter(filament_config, "filament_max_volumetric_speed", i, ExtruderType(extruder_types[i]),
+        int    index                         = get_index_for_extruder_parameter(filament_config, "filament_flow_ratio", i, ExtruderType(extruder_types[i]),
                                                                                 NozzleVolumeType(nozzle_volume_types[i]));
-        double filament_max_volumetric_speed = filament_config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->get_at(index);
+        // TigerSlicer: the volumetric limit is the printer nozzle's
+        double filament_max_volumetric_speed = printer_max_volumetric_speed(printer_config, int(i), ExtruderType(extruder_types[i]), NozzleVolumeType(nozzle_volume_types[i]));
         double cur_flowrate                  = filament_config.option<ConfigOptionFloats>("filament_flow_ratio")->get_at(index);
         double max_speed                     = linear ? filament_max_volumetric_speed / (flow.mm3_per_mm() * (cur_flowrate + (pass == 2 ? 0.035 : 0.05)) / cur_flowrate) :
                                                         filament_max_volumetric_speed / (flow.mm3_per_mm() * (pass == 1 ? 1.2 : 1));
@@ -772,8 +791,8 @@ bool CalibUtils::calib_flowrate(int pass, const CalibInfo &calib_info, wxString 
 
     Flow   infill_flow                   = Flow(nozzle_diameter * 1.2f, layer_height, nozzle_diameter);
 
-    int index = get_index_for_extruder_parameter(filament_config, "filament_max_volumetric_speed", calib_info.extruder_id, calib_info.extruder_type, calib_info.nozzle_volume_type);
-    double filament_max_volumetric_speed = filament_config.option<ConfigOptionFloats>("filament_max_volumetric_speed")->get_at(index);
+    // TigerSlicer: the volumetric limit is the printer nozzle's
+    double filament_max_volumetric_speed = printer_max_volumetric_speed(printer_config, calib_info.extruder_id, calib_info.extruder_type, calib_info.nozzle_volume_type);
     double max_infill_speed              = filament_max_volumetric_speed / (infill_flow.mm3_per_mm() * (pass == 1 ? 1.2 : 1));
     double internal_solid_speed          = std::floor(std::min(print_config.opt_float_nullable("internal_solid_infill_speed", 0), max_infill_speed));
     double top_surface_speed             = std::floor(std::min(print_config.opt_float_nullable("top_surface_speed", 0), max_infill_speed));
@@ -1255,7 +1274,7 @@ void CalibUtils::calib_max_vol_speed(const CalibInfo &calib_info, wxString &erro
     auto max_lh = printer_config.option<ConfigOptionFloats>("max_layer_height");
     if (max_lh->values[0] < layer_height) max_lh->values[0] = {layer_height};
 
-    filament_config.set_key_value("filament_max_volumetric_speed", new ConfigOptionFloats{50});
+    printer_config.set_key_value("machine_max_volumetric_speed", new ConfigOptionFloats{50}); // TigerSlicer: the printer's limit
     filament_config.set_key_value("slow_down_layer_time", new ConfigOptionInts{0});
     filament_config.set_key_value("curr_bed_type", new ConfigOptionEnum<BedType>(calib_info.bed_type));
 
@@ -1331,7 +1350,7 @@ void CalibUtils::calib_VFA(const CalibInfo &calib_info, wxString &error_message)
     double layer_height = params.vfa_layer_height > 0.0 ? params.vfa_layer_height : nozzle_diameter / 2.0;
 
     filament_config.set_key_value("slow_down_layer_time", new ConfigOptionInts{0});
-    filament_config.set_key_value("filament_max_volumetric_speed", new ConfigOptionFloats{200});
+    printer_config.set_key_value("machine_max_volumetric_speed", new ConfigOptionFloats{200}); // TigerSlicer: the printer's limit
     filament_config.set_key_value("curr_bed_type", new ConfigOptionEnum<BedType>(calib_info.bed_type));
 
     print_config.set_key_value("enable_overhang_speed", new ConfigOptionBoolsNullable({false}));

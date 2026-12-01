@@ -1462,9 +1462,8 @@ void CalibrationPresetPage::on_recommend_input_value()
         Preset* selected_filament_preset = selected_filaments.begin()->second;
         if (selected_filament_preset) {
             if (m_custom_range_panel) {
-                const ConfigOptionFloats* speed_opt = selected_filament_preset->config.option<ConfigOptionFloats>("filament_max_volumetric_speed");
-                if (speed_opt) {
-                    double max_volumetric_speed = speed_opt->get_at(0);
+                {
+                    double max_volumetric_speed = selected_printer_max_volumetric_speed(); // TigerSlicer: the printer's limit
                     wxArrayString values;
                     values.push_back(wxString::Format("%.2f", max_volumetric_speed - 5));
                     values.push_back(wxString::Format("%.2f", max_volumetric_speed + 5));

@@ -1627,7 +1627,7 @@ TEST_CASE("Belt brim lines print with first-layer settings", "[SkirtBrim][belt][
         { "travel_speed",                  200 },
         { "initial_layer_travel_speed",    50 },
         { "initial_layer_speed",           15 },
-        { "filament_max_volumetric_speed", 20 },
+        { "machine_max_volumetric_speed", 20 },
         { "slow_down_for_layer_cooling",   0 },
         // The fan is on everywhere but in the band above the belt.
         { "close_fan_the_first_x_layers",  1 },

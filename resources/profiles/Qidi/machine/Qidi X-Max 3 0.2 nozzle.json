@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Qidi X-Max 3 0.2 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"inherits": "Qidi X-Max 3 0.4 nozzle",
 	"from": "system",
 	"setting_id": "w9xj6SBvIfjutls6",

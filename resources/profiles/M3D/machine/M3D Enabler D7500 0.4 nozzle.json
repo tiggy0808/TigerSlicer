@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "M3D Enabler D7500 0.4 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"inherits": "fdm_machine_common",
 	"from": "system",
 	"setting_id": "8bIf0UX18MlL4IsW",

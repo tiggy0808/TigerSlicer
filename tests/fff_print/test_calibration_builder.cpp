@@ -174,7 +174,7 @@ TEST_CASE("A print speed tower prints each band's walls at its speed", "[Calibra
 {
     const std::vector<double> values = { 40., 80. };
     const std::string gcode = tower_gcode(Setting::PrintSpeed, values,
-                                          { { "layer_height", 0.2 }, { "slow_down_for_layer_cooling", "0" }, { "filament_max_volumetric_speed", "200" },
+                                          { { "layer_height", 0.2 }, { "slow_down_for_layer_cooling", "0" }, { "machine_max_volumetric_speed", "200" },
                                             { "machine_max_speed_x", "500" }, { "machine_max_speed_y", "500" } });
     // The feedrate in force for each extrusion move (Orca often sets it on a line of its own first).
     std::map<size_t, double> fastest;

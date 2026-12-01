@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Snapmaker A350 QSKit (0.2 nozzle)",
+	"machine_max_volumetric_speed": [
+		"14"
+	],
 	"inherits": "fdm_a350_qs",
 	"from": "system",
 	"setting_id": "naYY6sxU8jQWSGdj",

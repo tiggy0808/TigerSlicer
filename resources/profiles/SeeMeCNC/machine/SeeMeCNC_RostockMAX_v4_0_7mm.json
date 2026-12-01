@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "SeeMeCNC RostockMAX v4 0.7 nozzle",
+	"machine_max_volumetric_speed": [
+		"12"
+	],
 	"from": "System",
 	"setting_id": "7mKOD4UYFgtVkZkp",
 	"instantiation": "true",

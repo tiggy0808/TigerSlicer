@@ -1,6 +1,9 @@
 {
 	"type": "machine",
 	"name": "Qidi Q2 0.2 nozzle",
+	"machine_max_volumetric_speed": [
+		"10"
+	],
 	"inherits": "Qidi Q2 0.4 nozzle",
 	"from": "system",
 	"setting_id": "xtu7540jmpjIWUjN",

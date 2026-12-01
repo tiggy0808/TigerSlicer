@@ -31,6 +31,7 @@ add_executable(${_TEST_NAME}_tests
 	# Seam geometry and pipeline regressions share the existing Print fixtures.
 	test_precise_seam.cpp
 	test_print.cpp
+	test_printer_flow_limit.cpp
 	test_prusa_start_gcode.cpp
 	test_printobject.cpp
 	test_mixed_filament.cpp
