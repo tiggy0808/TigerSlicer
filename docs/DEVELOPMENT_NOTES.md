@@ -82,6 +82,33 @@ sharing a nozzle, the custom G-code placeholder and configuration block, and the
 verified: the field in the printer tab was not looked at, nothing was printed, the device calibration
 changes were not run on a printer, Windows was not built.
 
+### Verification (Windows)
+- App: `build_win.bat -s -i` from the release commit (`50be9ff0e`, tag `v0.1.1`) in the existing `build`
+  and `deps\build` (no dependency changed since 0.1.0), Visual Studio 2022: no errors. It installed 9,822
+  files (515 MB).
+- Tests: `build_win.bat -s --tests --no-gettext`, then `ctest --test-dir build/tests -C Release -j 12`:
+  4,010 cases, 18 of them skipped by the suite itself, none fail. The reference hashes in
+  `[Print][Regression]` and `[NonPlanar]` keep their MSVC values with the limit set to 2, so they were
+  not recorded again.
+- Packaged with `%TEMP%\tsrel-0.1.1`, made by `%LOCALAPPDATA%\TigerSlicer-release-kit\make_kit.py`.
+- Release assets, added to the existing `v0.1.1` release on 2026-12-02 (the tag was not moved):
+  - `TigerSlicer-0.1.1-win64-Setup.exe`, 198,205,440 B, sha256 `7230608c…2a5c56`.
+  - `TigerSlicer-0.1.1-win64.zip`, 204,709,517 B, sha256 `f3f6606f…29e07b`.
+  - Both digests were checked on GitHub after upload.
+- The Setup.exe test install (`TIGERSLICER_INSTALL_DIR`) has 9,823 files. Its `TigerSlicer.exe` and
+  `TigerSlicer.dll` match the build. The zip's file list was compared with 0.1.0's by count only (9,823
+  both); the 0.1.0 zip was no longer on the release PC.
+- Smoke tests of the test install, started minimized, no input, log only:
+  - On a copy of a real data folder last used by 0.1.0 (without `log` and `cache`): "Version 0.1.1
+    build 50be9ff0ea"; the folder's own printer and process presets are selected again; responding
+    after about 12 s; no crash log; a `user_backup-v0.1.1` folder beside `user_backup-v0.1.0`. The
+    `[error]` lines are the two `calc_exclude_triangles` and "Unsupported printer type: Prusa CORE One
+    L" that 0.1.0 logs too.
+  - On a new, empty data folder (first run): the same version line, responding after about 3 s, no
+    crash log.
+- Not looked at on screen on Windows: anything. The new field on Printer settings > Extruder was not
+  looked at, and nothing was printed.
+
 ## 0.1.0 (2026-11-22)
 
 Theme: TigerSlicer moves from OrcaSlicer's code of August 2026 to OrcaSlicer 2.5.2. The version goes to
