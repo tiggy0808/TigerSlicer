@@ -4622,6 +4622,7 @@ void GCode::_do_export(Print& print, GCodeOutputStream &file, ThumbnailsGenerato
         std::optional<GCodeProcessor::PositionState>(startup_position) : std::nullopt;
 
     this->m_objsWithBrim.clear();
+    m_brim_ear_layers_done.clear();
     m_brim_done = false;
 
     // Orca: Track brims by instance. When a combined brim is printed, all of
@@ -6113,8 +6114,28 @@ std::string GCode::generate_object_brim(
         return gcode;
     }
 
-    if (!first_layer)
-        return {};
+    if (!first_layer) {
+        // TigerSlicer: mouse ears are printed over several layers. The ears of this layer go down once per
+        // instance, before the object's own lines, like the brim on the first layer.
+        if (object_layer == nullptr || object_layer->id() == 0)
+            return {};
+        const ObjectInstanceID instance{ object.id(), instance_id };
+        const auto             ears = print.brim_ear_upper_layers().find(instance);
+        const size_t           ear_layer_idx = object_layer->id() - 1;
+        if (ears == print.brim_ear_upper_layers().end() || ear_layer_idx >= ears->second.size() || ears->second[ear_layer_idx].empty())
+            return {};
+        if (!m_brim_ear_layers_done.insert({ instance, object_layer->id() }).second)
+            return {};
+        std::string gcode;
+        this->set_origin(0., 0.); // the ears are in plate coordinates, as the first layer's brim is
+        m_avoid_crossing_perimeters.use_external_mp();
+        for (const ExtrusionEntity *ee : ears->second[ear_layer_idx].entities)
+            if (ee != nullptr)
+                gcode += this->extrude_entity(*ee, "brim", NOZZLE_CONFIG(support_speed));
+        m_avoid_crossing_perimeters.use_external_mp(false);
+        m_avoid_crossing_perimeters.disable_once();
+        return gcode;
+    }
 
     const bool wait_for_owner_filament = has_bed_exclude_volumes(m_config) &&
         active_bed_exclude_volume_mode(m_config) != BedExcludeVolumeMode::Shared;

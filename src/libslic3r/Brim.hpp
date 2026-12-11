@@ -23,7 +23,9 @@ void make_brim(const Print& print, PrintTryCancel try_cancel,
     std::map<ObjectInstanceID, ExtrusionEntityCollection>& brimMapByInstance,
     std::vector<std::pair<ObjectID, unsigned int>>& objPrintVec,
     std::vector<unsigned int>& printExtruders,
-    std::map<ObjectInstanceID, ExPolygons>* objectBrimAreasByInstanceOut = nullptr);
+    std::map<ObjectInstanceID, ExPolygons>* objectBrimAreasByInstanceOut = nullptr,
+    // TigerSlicer: per instance, the mouse ears of the object's layers above the first (index 0 is layer 1)
+    std::map<ObjectInstanceID, std::vector<ExtrusionEntityCollection>>* brimEarUpperLayersOut = nullptr);
 
 ExtrusionEntityCollection makeBrimInfill(const ExPolygons& singleBrimArea, const Print& print, const Polygons& islands_area);
 ExtrusionEntityCollection makeBrimInfillFromPlateCoordinates(const ExPolygons& singleBrimArea, const Print& print, const Polygons& islands_area);

@@ -391,6 +391,128 @@ TEST_CASE("Painted brim ear radius controls sliced size", "[SkirtBrim]")
     CHECK(max_path_radius < ear_radius);
 }
 
+// Length (mm) of the brim lines printed on each layer of a G-code; the first layer is 1.
+static std::map<int, double> brim_length_by_layer(const std::string &gcode, double layer_height)
+{
+    std::map<int, double> lengths;
+    GCodeReader           reader;
+    reader.parse_buffer(gcode, [&](GCodeReader &self, const GCodeReader::GCodeLine &line) {
+        if (!line.extruding(self) || line.comment().find("brim") == std::string_view::npos)
+            return;
+        lengths[int(std::lround(self.z() / layer_height))] += line.dist_XY(self);
+    });
+    return lengths;
+}
+
+// A 20 mm cube at 0.2 mm layers with mouse ears of 5 mm at its four corners.
+static DynamicPrintConfig mouse_ear_config(std::initializer_list<ConfigBase::SetDeserializeItem> extra)
+{
+    DynamicPrintConfig config = DynamicPrintConfig::full_print_config();
+    config.set_deserialize_strict({
+        { "skirt_loops",                0 },
+        { "layer_height",               0.2 },
+        { "initial_layer_print_height", 0.2 },
+        { "brim_type",                  "brim_ears" },
+        { "brim_width",                 5 },
+        { "brim_object_gap",            0 },
+        { "brim_ears_max_angle",        125 },
+    });
+    config.set_deserialize_strict(extra);
+    return config;
+}
+
+TEST_CASE("Mouse ears are printed solid over the set number of layers", "[SkirtBrim]")
+{
+    const int ear_layers = GENERATE(1, 2, 3);
+    CAPTURE(ear_layers);
+    const std::string           gcode   = slice({ cube(20) }, mouse_ear_config({ { "brim_ears_layers", ear_layers } }));
+    const std::map<int, double> lengths = brim_length_by_layer(gcode, 0.2);
+    REQUIRE(lengths.count(1) == 1);
+    REQUIRE(lengths.at(1) > 0.);
+    // No ears above the set number of layers, and as much line on each upper layer as on the first.
+    CHECK(int(lengths.size()) == ear_layers);
+    for (int layer = 2; layer <= ear_layers; ++layer) {
+        CAPTURE(layer);
+        REQUIRE(lengths.count(layer) == 1);
+        CHECK_THAT(lengths.at(layer), Catch::Matchers::WithinRel(lengths.at(1), 0.1));
+    }
+}
+
+TEST_CASE("Mouse ears are two layers unless set otherwise", "[SkirtBrim]")
+{
+    CHECK(DynamicPrintConfig::full_print_config().opt_int("brim_ears_layers") == 2);
+}
+
+TEST_CASE("An ordinary brim stays on the first layer whatever the mouse ear layers", "[SkirtBrim]")
+{
+    const std::string           gcode   = slice({ cube(20) }, mouse_ear_config({ { "brim_type", "outer_only" }, { "brim_ears_layers", 3 } }));
+    const std::map<int, double> lengths = brim_length_by_layer(gcode, 0.2);
+    REQUIRE(lengths.count(1) == 1);
+    CHECK(lengths.size() == 1);
+}
+
+TEST_CASE("Upper mouse ear layers rest on the first and stay outside the object", "[SkirtBrim]")
+{
+    Print print;
+    Model model;
+    init_print({ cube(20) }, print, model, mouse_ear_config({ { "brim_ears_layers", 3 } }));
+    print.process();
+
+    const PrintObject *object = print.get_object(0);
+    const auto         ears   = print.brim_ear_upper_layers().find(ObjectInstanceID{ object->id(), 0 });
+    REQUIRE(ears != print.brim_ear_upper_layers().end());
+    REQUIRE(ears->second.size() == 2);
+
+    // Everything in the coordinates the brim is stored in.
+    const Vec3d plate_origin = print.get_plate_origin();
+    const Point shift = object->instances().front().shift_without_plate_offset() + Point(scaled(plate_origin.x()), scaled(plate_origin.y()));
+    Polylines first_layer_paths;
+    for (const auto &kv : print.get_brimMap())
+        kv.second.collect_polylines(first_layer_paths);
+    REQUIRE_FALSE(first_layer_paths.empty());
+    const BoundingBox first_layer_box = get_extents(first_layer_paths);
+
+    for (size_t upper = 0; upper < ears->second.size(); ++upper) {
+        CAPTURE(upper);
+        ExPolygons object_slices = object->layers()[upper + 1]->lslices;
+        for (ExPolygon &slice : object_slices)
+            slice.translate(shift);
+        Polylines paths;
+        ears->second[upper].collect_polylines(paths);
+        REQUIRE_FALSE(paths.empty());
+        size_t inside_object = 0, outside_first_layer = 0;
+        for (const Polyline &path : paths)
+            for (const Point &point : path.points) {
+                // A line's centre is half a line width away from the object it touches.
+                for (const ExPolygon &slice : offset_ex(object_slices, -float(scale_(0.1))))
+                    inside_object += slice.contains(point) ? 1 : 0;
+                outside_first_layer += first_layer_box.contains(point) ? 0 : 1;
+            }
+        CHECK(inside_object == 0);
+        CHECK(outside_first_layer == 0);
+    }
+}
+
+TEST_CASE("A mouse ear stops where the object widens over it", "[SkirtBrim]")
+{
+    // A 10 mm foot, one layer tall, under a 20 mm block: the ears at the foot's corners lie under the block.
+    TriangleMesh mesh = make_cube(10, 10, 0.2);
+    mesh.translate(5.f, 5.f, 0.f);
+    TriangleMesh block = make_cube(20, 20, 5);
+    block.translate(0.f, 0.f, 0.2f);
+    mesh.merge(block);
+
+    Print print;
+    Model model;
+    init_print({ mesh }, print, model, mouse_ear_config({ { "brim_ears_layers", 3 } }));
+    print.process();
+    REQUIRE(brim_loop_count(print) > 0);
+    CHECK(print.brim_ear_upper_layers().empty());
+    const std::map<int, double> lengths = brim_length_by_layer(gcode(print), 0.2);
+    CHECK(lengths.size() == 1);
+    CHECK(lengths.count(1) == 1);
+}
+
 TEST_CASE("Outer-only painted brim ears stay out of model holes", "[SkirtBrim]")
 {
     DynamicPrintConfig config = DynamicPrintConfig::full_print_config();

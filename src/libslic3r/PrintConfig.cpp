@@ -2290,6 +2290,19 @@ void PrintConfigDef::init_fff_params()
     def->mode = comAdvanced;
     def->set_default_value(new ConfigOptionBool(false));
 
+    // TigerSlicer: mouse ears are printed solid over several layers instead of as one brim layer.
+    def = this->add("brim_ears_layers", coInt);
+    def->label = L("Mouse ear layers");
+    def->category = L("Support");
+    def->tooltip = L("Number of layers mouse ears are printed over, the automatic ones and the painted ones. "
+                     "More layers make an ear stiffer, so it holds a corner down better. "
+                     "With 1 an ear is a single layer, like a brim.");
+    def->sidetext = L("layers");
+    def->min = 1;
+    def->max = 10;
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionInt(2));
+
     def = this->add("compatible_printers", coStrings);
     def->label = L("Select printers");
     def->mode = comAdvanced;

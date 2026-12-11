@@ -4016,6 +4016,7 @@ void Print::process(long long *time_cost_with_cache, bool use_cache)
         m_has_shared_per_object_skirt = false;
         m_skirt_convex_hull.clear();
         m_objectBrimAreasByInstance.clear();
+        m_brim_ear_upper_layers.clear();
         m_first_layer_convex_hull.points.clear();
         for (PrintObject *object : m_objects)  object->m_skirt.clear();
 
@@ -4222,6 +4223,7 @@ void Print::process(long long *time_cost_with_cache, bool use_cache)
         m_brimMap.clear();
         m_brimFilamentMap.clear();
         m_brimMapByInstance.clear();
+        m_brim_ear_upper_layers.clear();
         for (const auto& [object_id, filament] : objPrintVec)
             if (filament > 0)
                 m_brimFilamentMap.emplace(object_id, filament - 1);
@@ -4230,7 +4232,7 @@ void Print::process(long long *time_cost_with_cache, bool use_cache)
             Polygons islands_area;
             make_brim(*this, this->make_try_cancel(), islands_area, m_brimMap,
                 m_brimMapByInstance, objPrintVec, printExtruders,
-                &m_objectBrimAreasByInstance);
+                &m_objectBrimAreasByInstance, &m_brim_ear_upper_layers);
             for (Polygon& poly_ex : islands_area)
                 poly_ex.douglas_peucker(SCALED_RESOLUTION);
             for (Polygon &poly : union_(this->first_layer_islands(), islands_area))

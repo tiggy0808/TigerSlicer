@@ -872,9 +872,15 @@ Polygons tryExPolygonOffset(const ExPolygons& islandAreaEx, const Print& print)
     }
     return loops;
 }
-static ExtrusionEntityCollection makeBrimInfillImpl(const ExPolygons& singleBrimArea, const Print& print, const Polygons& islands_area, bool apply_plate_offset) {
+// TigerSlicer: `layer_height` is the height of the layer the lines are printed on when that is not the first
+// layer (the upper layers of mouse ears); 0 for the first layer.
+static ExtrusionEntityCollection makeBrimInfillImpl(const ExPolygons& singleBrimArea, const Print& print, const Polygons& islands_area, bool apply_plate_offset,
+                                                    float layer_height = 0.f) {
     Polygons        loops = tryExPolygonOffset(singleBrimArea, print);
     Flow  flow = print.brim_flow();
+    if (layer_height > 0.f)
+        flow = flow.with_height(layer_height);
+    const float height = layer_height > 0.f ? layer_height : float(print.skirt_first_layer_height());
     loops = union_pt_chained_outside_in(loops);
 
     std::vector<Polylines> loops_pl_by_levels;
@@ -910,8 +916,87 @@ static ExtrusionEntityCollection makeBrimInfillImpl(const ExPolygons& singleBrim
             one_loop.translate(scaled_plate_offset);
     }
 
-    extrusion_entities_append_loops_and_paths(brim.entities, std::move(all_loops), erBrim, float(flow.mm3_per_mm()), float(flow.width()), float(print.skirt_first_layer_height()));
+    extrusion_entities_append_loops_and_paths(brim.entities, std::move(all_loops), erBrim, float(flow.mm3_per_mm()), float(flow.width()), height);
     return brim;
+}
+
+// TigerSlicer: mouse ears are printed solid over brim_ears_layers layers, not as one brim layer. For each
+// instance with ears this returns the ears of the object's layers 1, 2, ... (index 0 is layer 1), in the
+// coordinates of the first layer's brim. An upper ear layer covers what the ear layer under it covers, minus
+// whatever any object or its support prints at that height, so it always rests on the ear below and never
+// runs into a part that widens above its first layer.
+static std::map<ObjectInstanceID, std::vector<ExtrusionEntityCollection>> make_brim_ear_upper_layers(
+    const Print &print, const std::map<ObjectInstanceID, ExPolygons> &first_layer_areas, const Polygons &islands_area)
+{
+    std::map<ObjectInstanceID, std::vector<ExtrusionEntityCollection>> out;
+    // In spiral vase mode the layers above the bottom are one continuous line; nothing can be added beside it.
+    if (print.config().spiral_mode.value)
+        return out;
+
+    // Everything printed between two heights by any object, grown by `gap`.
+    auto printed_between = [&print](double bottom_z, double top_z, float gap) {
+        ExPolygons printed;
+        for (const PrintObject *other : print.objects()) {
+            ExPolygons slices;
+            for (const Layer *layer : other->layers()) {
+                if (layer->bottom_z() >= top_z - EPSILON)
+                    break;
+                if (layer->print_z > bottom_z + EPSILON)
+                    append(slices, layer->lslices);
+            }
+            for (const SupportLayer *layer : other->support_layers()) {
+                if (layer->bottom_z() >= top_z - EPSILON)
+                    break;
+                if (layer->print_z > bottom_z + EPSILON) {
+                    append(slices, layer->support_islands);
+                    append(slices, layer->lslices);
+                    for (const Polygon &covered : layer->support_fills.polygons_covered_by_spacing())
+                        slices.emplace_back(covered);
+                }
+            }
+            if (slices.empty())
+                continue;
+            slices = offset_ex(union_ex(slices), gap, jtRound, SCALED_RESOLUTION);
+            for (const PrintInstance &instance : other->instances())
+                append_and_translate(printed, slices, instance);
+        }
+        return printed;
+    };
+
+    std::map<size_t, ExPolygons> claimed_by_layer; // ears of neighbouring instances do not print over each other
+    for (const PrintObject *object : print.objects()) {
+        const BrimType brim_type = object->config().brim_type.value;
+        const int      ear_layers = object->config().brim_ears_layers.value;
+        if ((brim_type != btEar && brim_type != btPainted) || ear_layers < 2 || object->slicing_parameters().raft_layers() > 0)
+            continue;
+        const float gap = std::max(0.f, float(scale_(object->config().brim_object_gap.value)));
+        for (size_t instance_idx = 0; instance_idx < object->instances().size(); ++instance_idx) {
+            const ObjectInstanceID key{ object->id(), instance_idx };
+            const auto             first = first_layer_areas.find(key);
+            if (first == first_layer_areas.end() || first->second.empty())
+                continue;
+            ExPolygons                              below = first->second;
+            std::vector<ExtrusionEntityCollection>  layers;
+            for (size_t layer_idx = 1; layer_idx < size_t(ear_layers) && layer_idx < object->layers().size(); ++layer_idx) {
+                const Layer *layer = object->layers()[layer_idx];
+                ExPolygons   area  = diff_ex(below, printed_between(layer->bottom_z(), layer->print_z, gap));
+                ExPolygons  &claimed = claimed_by_layer[layer_idx];
+                if (!claimed.empty())
+                    area = diff_ex(area, claimed);
+                if (area.empty())
+                    break;
+                ExtrusionEntityCollection ears = makeBrimInfillImpl(area, print, islands_area, true, float(layer->height));
+                if (ears.empty())
+                    break;
+                expolygons_append(claimed, area);
+                layers.emplace_back(std::move(ears));
+                below = std::move(area);
+            }
+            if (!layers.empty())
+                out.emplace(key, std::move(layers));
+        }
+    }
+    return out;
 }
 
 //BBS: a function creates the ExtrusionEntityCollection from the brim area defined by ExPolygons
@@ -931,7 +1016,8 @@ void make_brim(const Print& print, PrintTryCancel try_cancel, Polygons& islands_
     std::map<ObjectInstanceID, ExtrusionEntityCollection>& brimMapByInstance,
     std::vector<std::pair<ObjectID, unsigned int>> &objPrintVec,
     std::vector<unsigned int>& printExtruders,
-    std::map<ObjectInstanceID, ExPolygons>* objectBrimAreasByInstanceOut)
+    std::map<ObjectInstanceID, ExPolygons>* objectBrimAreasByInstanceOut,
+    std::map<ObjectInstanceID, std::vector<ExtrusionEntityCollection>>* brimEarUpperLayersOut)
 {
     // Belt printers never use the flat plate brim.
     //
@@ -1012,5 +1098,9 @@ void make_brim(const Print& print, PrintTryCancel try_cancel, Polygons& islands_
             brimMapByInstance.emplace(iter->first, std::move(brim));
         };
     }
+
+    // TigerSlicer: the layers of mouse ears above the first.
+    if (brimEarUpperLayersOut != nullptr)
+        *brimEarUpperLayersOut = make_brim_ear_upper_layers(print, brimAreaMap, islands_area);
 }
 } // namespace Slic3r

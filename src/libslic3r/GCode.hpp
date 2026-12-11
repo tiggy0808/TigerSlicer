@@ -691,6 +691,8 @@ protected:
     LiftType to_lift_type(ZHopType z_hop_types);
 
     std::set<ObjectInstanceID>      m_objsWithBrim; // indicates the object instances with brim
+    // TigerSlicer: the (instance, object layer) pairs whose mouse ear layer is already printed
+    std::set<std::pair<ObjectInstanceID, size_t>> m_brim_ear_layers_done;
     // Cache for custom seam enforcers/blockers for each layer.
     SeamPlacer                          m_seam_placer;
 

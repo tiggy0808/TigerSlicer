@@ -7,6 +7,44 @@ OrcaSlicer. These are the maintainer's working notes, terse and written for some
 
 ---
 
+## 0.1.2 (2026-12-11)
+
+Theme: mouse ears are solid pads, two layers thick by default. Developed and verified on macOS; released
+for macOS first.
+
+### Mouse ears over several layers
+The owner's report: mouse ears came out as a small piece of brim, one layer thick, where a mouse ear is
+meant to be a solid pad. The ear areas were (and are) discs at the detected or painted corners, filled with
+concentric brim lines at 100%, but on the first layer only.
+
+- **New option** `brim_ears_layers` (`ConfigOptionInt` in `PrintObjectConfig`, 1 to 10, default 2, "Mouse
+  ear layers"), next to the other ear options on the process tab; shown for the brim types Mouse ear and
+  Painted. It invalidates the same steps as `brim_ears_outer_only`.
+- **Generation** (`Brim.cpp`): `make_brim()` has a new out-parameter filled by
+  `make_brim_ear_upper_layers()`. For each instance whose object uses `btEar` or `btPainted`, layer k (1
+  and up) of the ears is the area of layer k - 1 of the ears (layer 0 is the instance's final first layer
+  brim area) minus everything any object or support prints in that layer's height range, grown by the
+  object's `brim_object_gap`, and minus the ears already claimed on that layer by other instances. So an
+  upper layer always rests on the ear below it and never runs into a part that widens. The lines come from
+  the same `makeBrimInfillImpl()`, which now takes the layer's height for the flow. Skipped in spiral vase
+  mode and for objects on a raft; belt printers never reach `make_brim()`.
+- **Storage**: `Print::m_brim_ear_upper_layers` (`brim_ear_upper_layers()`), per `ObjectInstanceID`, index 0
+  being the object's layer 1, in plate coordinates like the first layer's brim.
+- **G-code** (`GCode::generate_object_brim`): it was a no-op above the first layer for flat beds; now it
+  prints the instance's ears of that object layer, once (`m_brim_ear_layers_done`), on the instance's first
+  visit of the layer and so before the object's own lines, with whichever filament makes that visit, at
+  the support speed like the brim, with the role `erBrim`.
+- The first layer is unchanged, and so is every other brim type.
+
+Verification (macOS arm64): `tests/fff_print/test_skirt_brim.cpp` has five new `[SkirtBrim]` cases: ears on
+1, 2 and 3 layers with as much line on each upper layer as on the first (within 10%), the default of 2, an
+ordinary brim staying on one layer, the upper layers lying inside the first layer's ears and outside the
+object, and a part with a one-layer foot under a wider block getting no upper ear layers. `ctest`: 4,010 of
+4,014 pass; the four that fail are the compiler-dependent reference hashes, as before. The app builds and
+starts with a throwaway data folder. Not verified: nothing was printed, the ears were not looked at in the
+preview, the new field was not looked at in the settings tab, painted ears have no test of their own for the
+upper layers (they share the code path from the first layer's area on), Windows was not built.
+
 ## 0.1.1 (2026-12-01)
 
 Theme: the max volumetric speed moves from the filament to the printer. Developed and verified on macOS;

@@ -3,6 +3,17 @@
 Downloads for every version are on the [Releases page](https://github.com/tiggy0808/TigerSlicer/releases).
 Technical notes for each release are in [docs/DEVELOPMENT_NOTES.md](docs/DEVELOPMENT_NOTES.md).
 
+## 0.1.2 (2026-12-11)
+
+**Changed**
+- **Mouse ears are solid and two layers thick.** They used to be a single brim layer, which is too thin
+  to hold a corner down. Both kinds, the automatic ones (brim type Mouse ear) and the painted ones, are now
+  printed over two layers. **Mouse ear layers** in the brim settings sets how many (1 to 10); 1 gives the
+  old single layer. Their size is still the brim width (shown as Brim ear radius), or the radius you
+  paint.
+  - Where the object gets wider above its first layer, the upper ear layers stop short of it.
+  - With spiral vase mode or a raft, ears stay one layer.
+
 ## 0.1.1 (2026-12-01)
 
 **Changed**
