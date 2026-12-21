@@ -751,7 +751,11 @@ public:
         }
         return m_presets[m_idx_selected];
     }
-    const Preset&   get_selected_preset() const { return m_presets[m_idx_selected]; }
+    // TigerSlicer: a collection can have no preset selected (the resin collections while a filament printer is
+    // active, or after the selected preset became incompatible). The const accessors below must not index
+    // with that: they fall back to the default preset, and nothing is reported as modified.
+    bool            has_selected_preset() const { return m_idx_selected != size_t(-1) && m_idx_selected < m_presets.size(); }
+    const Preset&   get_selected_preset() const { return m_presets[this->has_selected_preset() ? m_idx_selected : 0]; }
     size_t          get_selected_idx()    const { return m_idx_selected; }
     // Returns the name of the selected preset, or an empty string if no preset is selected.
     std::string     get_selected_preset_name() const {
@@ -776,7 +780,7 @@ public:
     // the chain names a preset that is not loaded (e.g. a vendor that is not installed).
     const Preset& get_selected_preset_base() const
     {
-        const Preset &selected = m_presets[m_idx_selected];
+        const Preset &selected = this->get_selected_preset();
         const Preset *base     = get_preset_base(selected);
         return base ? *base : selected;
     }
@@ -809,6 +813,8 @@ public:
     }
     const Preset&   preset(size_t idx) const    { return const_cast<PresetCollection*>(this)->preset(idx); }
     void            discard_current_changes() {
+        if (!this->has_selected_preset())
+            return; // TigerSlicer: nothing is selected, so there is nothing to go back to
         m_presets[m_idx_selected].reset_dirty();
         m_edited_preset = m_presets[m_idx_selected];
 //        update_saved_preset_from_current_preset();
@@ -900,10 +906,10 @@ public:
 
     // Compare the content of get_selected_preset() with get_edited_preset() configs, return true if they differ.
     bool                        current_is_dirty() const
-        { return is_dirty(&this->get_edited_preset(), &this->get_selected_preset()); }
+        { return this->has_selected_preset() && is_dirty(&this->get_edited_preset(), &this->get_selected_preset()); }
     // Compare the content of get_selected_preset() with get_edited_preset() configs, return the list of keys where they differ.
     std::vector<std::string>    current_dirty_options(const bool deep_compare = false) const
-        { return dirty_options(&this->get_edited_preset(), &this->get_selected_preset(), deep_compare); }
+        { return this->has_selected_preset() ? dirty_options(&this->get_edited_preset(), &this->get_selected_preset(), deep_compare) : std::vector<std::string>(); }
     // Compare the content of get_selected_preset() with get_edited_preset() configs, return the list of keys where they differ.
     std::vector<std::string>    current_different_from_parent_options(const bool deep_compare = false) const
         { return dirty_options(&this->get_edited_preset(), this->get_selected_preset_parent(), deep_compare); }

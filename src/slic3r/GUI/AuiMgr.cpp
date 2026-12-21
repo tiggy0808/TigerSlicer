@@ -24,6 +24,16 @@ public:
     {
         wxGetApp().UpdateFrameDarkUI(this);
     }
+
+    // TigerSlicer: when a floating panel is docked or removed, wxAuiManager deletes this frame's sizer and then
+    // calls Destroy(), which only deletes the frame at the next idle time. Until then the frame's own manager is
+    // still bound to its size events and would lay out with the sizer items of the deleted sizer, which crashed
+    // in wxAuiManager::DoFrameLayout() when macOS resized the frame in between. Detach that manager right away.
+    bool Destroy() override
+    {
+        GetAuiManager().UnInit();
+        return wxAuiFloatingFrame::Destroy();
+    }
 };
 
 } // namespace

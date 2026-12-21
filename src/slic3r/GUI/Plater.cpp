@@ -20248,9 +20248,15 @@ bool Plater::update_filament_colors_in_full_config()
     const auto& full_config = wxGetApp().preset_bundle->full_config();
     ConfigOptionStrings* color_opt = project_config.option<ConfigOptionStrings>("filament_colour");
     const ConfigOptionStrings* type_opt = full_config.option<ConfigOptionStrings>("filament_type");
+    ConfigOptionStrings* plater_colors = p->config->option<ConfigOptionStrings>("filament_colour");
+    ConfigOptionStrings* plater_types  = p->config->option<ConfigOptionStrings>("filament_type");
+    // TigerSlicer: a resin printer's configuration has no filaments. This is reached while switching from a
+    // filament printer to a resin one, and used to crash there.
+    if (color_opt == nullptr || type_opt == nullptr || plater_colors == nullptr || plater_types == nullptr)
+        return false;
 
-    p->config->option<ConfigOptionStrings>("filament_colour")->values = color_opt->values;
-    p->config->option<ConfigOptionStrings>("filament_type")->values = type_opt->values;
+    plater_colors->values = color_opt->values;
+    plater_types->values  = type_opt->values;
     return true;
 }
 

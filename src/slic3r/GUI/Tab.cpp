@@ -5991,6 +5991,9 @@ static void imex_grid_shape(const DynamicPrintConfig* cfg, int& n_cols, int& n_r
 
 void TabPrinter::build_unregular_pages(bool from_initial_build/* = false*/)
 {
+    // TigerSlicer: these are pages of a filament printer; a resin printer's page list has no place for them.
+    if (!from_initial_build && m_presets->get_edited_preset().printer_technology() == ptSLA)
+        return;
     size_t		n_before_extruders = 2;			//	Count of pages before Extruder pages
     auto        flavor = m_config->option<ConfigOptionEnum<GCodeFlavor>>("gcode_flavor")->value;
     bool		is_marlin_flavor = (flavor == gcfMarlinLegacy || flavor == gcfMarlinFirmware || flavor == gcfKlipper || flavor == gcfRepRapFirmware || flavor == gcfRepetier);
@@ -6458,6 +6461,12 @@ void TabPrinter::on_preset_loaded()
     m_was_belt_printer   = m_config->opt_bool("belt_printer");
     m_belt_synced_tilt_x = m_config->opt_float("build_plate_tilt_x");
     m_belt_synced_tilt_y = m_config->opt_float("build_plate_tilt_y");
+
+    // TigerSlicer: a resin printer has no extruders, nozzle types or purge modes, and its pages are not the
+    // filament printer's. Going from a printer with two nozzles to a resin printer changed the extruder count
+    // here and rebuilt the extruder pages inside the resin pages, which crashed.
+    if (m_presets->get_edited_preset().printer_technology() == ptSLA)
+        return;
 
     // Orca
     //update nozzle_volume_type
@@ -8964,6 +8973,10 @@ void Tab::set_just_edit(bool just_edit)
 
 void Tab::update_extruder_variants(int extruder_id, bool reload)
 {
+    // TigerSlicer: the resin tabs have no nozzle variants. They are in the list of tabs every nozzle change
+    // walks, and laying one out for an extruder crashed while a filament printer was selected.
+    if (m_type == Preset::TYPE_SLA_PRINT || m_type == Preset::TYPE_SLA_MATERIAL)
+        return;
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << extruder_id;
     if (m_extruder_switch) {
         auto    nozzle_volumes = m_preset_bundle->project_config.option<ConfigOptionEnumsGeneric>("nozzle_volume_type");

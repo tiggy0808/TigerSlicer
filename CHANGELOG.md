@@ -3,6 +3,16 @@
 Downloads for every version are on the [Releases page](https://github.com/tiggy0808/TigerSlicer/releases).
 Technical notes for each release are in [docs/DEVELOPMENT_NOTES.md](docs/DEVELOPMENT_NOTES.md).
 
+## 0.1.3 (2026-12-21)
+
+**Fixed**
+- **Choosing Hybrid for a nozzle no longer crashes.** On printers with several nozzles, such as the
+  Bambu Lab H2C, changing a nozzle's flow type in the sidebar crashed TigerSlicer.
+- **Switching from a filament printer to a resin printer no longer crashes.** There were two crashes
+  here, one of them only when coming from a printer with several nozzles.
+- **Docking a floating panel no longer crashes.** After a floating sidebar or panel was docked again or
+  closed, a resize of its old window could crash TigerSlicer.
+
 ## 0.1.2 (2026-12-11)
 
 **Changed**

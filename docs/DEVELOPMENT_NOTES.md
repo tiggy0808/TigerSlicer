@@ -7,6 +7,74 @@ OrcaSlicer. These are the maintainer's working notes, terse and written for some
 
 ---
 
+## 0.1.3 (2026-12-21)
+
+Theme: four crashes. Developed and verified on macOS; released for macOS first.
+
+### Crash when a nozzle's flow type is changed (Hybrid on the H2C)
+The owner's crash report (0.1.1): `ExtruderGroup::create_nozzle_row` -> `TabPrinter::set_extruder_volume_type`
+-> `Tab::on_value_change` -> `update_all_extruder_variants` -> `Tab::update_extruder_variants` ->
+`Tab::switch_excluder` -> `Tab::update_changed_ui` -> `PresetCollection::dirty_options` ->
+`DynamicConfig::diff`, `EXC_BAD_ACCESS` at 0x1b18. `update_all_extruder_variants()` walks every tab in
+`tabs_list`, which in TigerSlicer includes the resin tabs (OrcaSlicer has none). While a filament printer is
+active the resin collections have no preset selected (`m_idx_selected == size_t(-1)`, set by
+`select_preset_by_name_strict()` at start-up), and `PresetCollection::current_dirty_options()` used the
+const `get_selected_preset()`, which indexed the deque with it: `m_presets[size_t(-1)]` read the block pointer
+before the deque's map and returned slot 15 of a null block (15 x `sizeof(Preset)` 456 = 0x1ab8, plus the
+0x58 offset of `config` and 8).
+- `Preset.hpp`: `has_selected_preset()`; the const `get_selected_preset()` falls back to the default preset;
+  `get_selected_preset_base()` goes through it; `current_is_dirty()` is false and `current_dirty_options()`
+  empty with nothing selected; `discard_current_changes()` does nothing then.
+- `Tab::update_extruder_variants()` returns at once for `TYPE_SLA_PRINT` and `TYPE_SLA_MATERIAL`.
+- Any flow type change did this, not only Hybrid, on any printer, as long as the resin collections had no
+  selection, that is, until a resin printer had been selected once in the session.
+
+### Crash when switching from a filament printer to a resin printer
+Found by the exercise below: `Tab::select_preset` -> `Sidebar::on_filament_count_change` ->
+`Sidebar::update_mixed_filament_list` -> `Plater::update_filament_colors_in_full_config`, null at offset 8.
+The function is OrcaSlicer 2.5's and read `filament_type` from the full configuration, which a resin printer's
+does not have. It now returns false when any of the four options is missing.
+
+### Crash when switching from a printer with several nozzles to a resin printer
+Also found by the exercise (and older than the 2.5 merge): `Tab::load_current_preset` ->
+`Tab::on_presets_changed` -> `Sidebar::update_presets` -> `TabPrinter::on_preset_loaded` ->
+`TabPrinter::extruders_count_changed` -> `TabPrinter::build_unregular_pages` -> `m_pages.insert()` past the end.
+`on_preset_loaded()` compared the resin preset's one "nozzle" with the two of the printer before it and rebuilt
+the extruder pages while `m_pages` already held the resin pages. `on_preset_loaded()` now returns after the belt
+bookkeeping for a resin preset, and `build_unregular_pages()` does nothing for one outside the initial build.
+Coming from a printer with one nozzle the count did not change, which is why this stayed hidden.
+
+### Crash in `wxAuiManager::DoFrameLayout` on a resize
+The crash report of 2026-12-06 (0.1.1): `wxNonOwnedWindow::HandleResized` -> `wxWindowBase::SendSizeEvent` ->
+`wxAuiManager::OnSize` -> `wxAuiManager::DoFrameLayout`, a wild address. Only a floating frame has an AUI manager
+on a top level window (`wxAuiFloatingFrame::m_mgr`). wxWidgets 3.3.2 docks or detaches a floating pane with
+`p.frame->SetSizer(nullptr); p.frame->Destroy();` (`framemanager.cpp`), and `Destroy()` deletes a top level window
+only at the next idle time. Until then the frame's own manager is still bound to `wxEVT_SIZE`, and
+`DoFrameLayout()` reads `part.sizer_item` of the deleted sizer. `FloatFrame::Destroy()` in `AuiMgr.cpp` now calls
+`GetAuiManager().UnInit()` first (safe to repeat; the destructor calls it again). This is the cause that fits
+the report, not one reproduced as a crash: the exercise showed the manager still attached after docking before
+the change and detached after it.
+
+### How these were checked
+A temporary exercise in `GUI_App::post_init()` (environment variable, removed before the commit) ran in the
+background with a throwaway data folder: load a cube; for the H2C, H2D, X2D, Prusa CORE One L HF, Elegoo Mars 3
+and the H2C again: select the printer, refresh every tab, set each extruder to High Flow, Hybrid, Standard and
+Hybrid through `TabPrinter::set_extruder_volume_type()`, slice, open the preview, add a filament, set Hybrid again
+and slice, delete the filament; then float and dock the sidebar and send its old frame a size event; then open
+every main tab. A second run started on the resin printer and went H2C, Mars 3, CORE One L, Mars 3, H2D, Mars 3.
+With the four fixes in, the first ran to the end without a crash. The second ran without a crash up to
+leaving the H2D, where it stops at the ordinary unsaved changes dialog (shown when leaving a two-nozzle
+printer reached from a one-nozzle one; the same dialog comes up without a resin printer in the sequence, so
+it is not part of these fixes, and it was not looked into), so its last two switches did not run. The
+Hybrid crash itself was not reproduced as a crash on the unfixed code: the cause comes from the crash report's
+addresses and the log, and the run confirmed the resin collections have no selection in that state.
+
+Tests: `tests/libslic3r/test_preset_collection.cpp` has two new `[PresetCollection]` cases (a collection with
+nothing selected reports nothing modified and its read-only accessors return the default preset; a collection
+with a selection still reports its changes). `ctest` on macOS arm64: 4,012 of 4,016 pass; the four that fail
+are the compiler-dependent reference hashes, as before. Not verified: Windows was not built, and the app's
+window was not driven by hand.
+
 ## 0.1.2 (2026-12-11)
 
 Theme: mouse ears are solid pads, two layers thick by default. Developed and verified on macOS; released
