@@ -7,7 +7,7 @@ OrcaSlicer. These are the maintainer's working notes, terse and written for some
 
 ---
 
-## Unreleased
+## 0.1.4 (2026-12-28)
 
 Theme: Prusa's pressure advance, written by the slicer. Developed and verified on macOS.
 
