@@ -3037,7 +3037,9 @@ void PrintConfigDef::init_fff_params()
 
     def = this->add("enable_pressure_advance", coBools);
     def->label = L("Enable pressure advance");
-    def->tooltip = L("Enable pressure advance, auto calibration result will be overwritten once enabled.");
+    def->tooltip = L("Enable pressure advance, auto calibration result will be overwritten once enabled.\n\n"
+                     "Prusa's printers store no pressure advance of their own: with this off, the filament prints with the "
+                     "value of Prusa's own profiles for its material and nozzle. Enable it with a value of 0 to print without any.");
     def->set_default_value(new ConfigOptionBools{ false });
 
     def = this->add("pressure_advance", coFloats);

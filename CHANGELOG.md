@@ -3,6 +3,22 @@
 Downloads for every version are on the [Releases page](https://github.com/tiggy0808/TigerSlicer/releases).
 Technical notes for each release are in [docs/DEVELOPMENT_NOTES.md](docs/DEVELOPMENT_NOTES.md).
 
+## Unreleased
+
+**Changed**
+- **Prusa printers print with Prusa's pressure advance.** Prusa's printers store no pressure advance of
+  their own: PrusaSlicer sets it from each of its filament profiles. TigerSlicer's filaments are one per
+  material for every printer and did not, so on a Prusa printer a filament with **Enable pressure
+  advance** off printed without any. Such a filament now gets the value of Prusa's own profiles for its
+  material, the printer and the nozzle (for example 0.053 for PETG and 0.03 for PLA on a CORE One L with a
+  0.4 mm nozzle).
+  - A filament with **Enable pressure advance** on keeps its own value, as before. Turn it on with a
+    value of 0 to print without pressure advance.
+  - A material or nozzle size Prusa has no profile for prints without, as before.
+  - A filament or printer whose start G-code sets a pressure advance itself keeps that.
+  - Covered: CORE One, CORE One L, CORE One INDX, MK4S, MK4, XL, MK3.5, MINI and MK3S, each with its
+    own values. Other printers are not affected.
+
 ## 0.1.3 (2026-12-21)
 
 **Fixed**

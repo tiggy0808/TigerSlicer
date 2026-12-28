@@ -321,6 +321,8 @@ public:
     // bare M572 there applies to whatever tool is selected and errors when none is. That is
     // what every non-IMEX caller wants, and what imex_pem_tool_for() returns off IMEX.
     std::string     set_filament_pressure_advance(unsigned int filament_id, int tool = -1);
+    // TigerSlicer: the pressure advance of Prusa's own profiles, for a filament that sets none on Prusa's firmware.
+    std::string     prusa_pressure_advance(unsigned int filament_id) const;
     bool is_BBL_Printer();
     WipeTowerType wipe_tower_type();
 

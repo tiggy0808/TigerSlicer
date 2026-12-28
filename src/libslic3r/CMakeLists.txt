@@ -429,6 +429,8 @@ set(lisbslic3r_sources    # --- TigerSlicer ------------------------------------
     GCode/PressureEqualizer.hpp
     GCode/PrusaFirmware.cpp
     GCode/PrusaFirmware.hpp
+    GCode/PrusaPressureAdvance.cpp
+    GCode/PrusaPressureAdvance.hpp
     GCode/PrintExtents.cpp
     GCode/PrintExtents.hpp
     GCodeReader.cpp

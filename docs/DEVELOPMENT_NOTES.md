@@ -7,6 +7,83 @@ OrcaSlicer. These are the maintainer's working notes, terse and written for some
 
 ---
 
+## Unreleased
+
+Theme: Prusa's pressure advance, written by the slicer. Developed and verified on macOS.
+
+### Prusa firmware: pressure advance from PrusaSlicer's profiles
+- Cause. The firmware (Prusa-Firmware-Buddy) starts with `pressure_advance = 0` and the printer profiles' end
+  G-code resets it (`M572 S0`, `M900 K0`). PrusaSlicer's filament profiles set it in `start_filament_gcode`:
+  `M572 S{if nozzle_diameter[..]==0.4}0.053{elsif ...}{else}0{endif}` on the printers with input shaping,
+  `M900 K...` on the others. TigerSlicer's library filaments (`scripts/tigerslicer_filaments.py`) are one per
+  material for every vendor and have no such G-code, and `enable_pressure_advance` is off in all of them, so
+  a Prusa printer printed with 0.
+- `GCode::set_filament_pressure_advance()` is the one place that writes a filament's pressure advance (print
+  start, the two wipe tower paths and `set_extruder()`). With `enable_pressure_advance` off it used to return
+  nothing; it now returns `GCode::prusa_pressure_advance()`, which is
+  `PrusaFirmware::pressure_advance_line()` (`GCode/PrusaPressureAdvance.{hpp,cpp}`) for the filament's type and
+  start G-code, the nozzle diameter of its extruder, and whether that nozzle is a high flow one (`HF_NOZZLE` in
+  `printer_notes`, as in PrusaSlicer's conditions, or `nozzle_volume_type` High Flow, which is how the INDX
+  profiles say it). Only for the Marlin flavors (`marlin`, `marlin2`): a Prusa printer converted to other
+  firmware gets nothing.
+- `pressure_advance_line()`:
+  - `firmware_model()` reads the name of the `M862.3 P "..."` check in the start G-code (COREONE, COREONEL,
+    COREONEINDX, MK4S, MK4, XL, MK3.5, MK3S, MINI). MK3.5 and MK3S share `PRINTER_MODEL_MK3` in the notes, so
+    the notes cannot tell them apart. A MINI whose start G-code has `Input shaper` (the `M862.6` check) is
+    MINIIS. A model the table does not have (also another vendor's printer) gets no line.
+  - The material is `filament_name()` of the type (the firmware's name: PA for every nylon, FLEX for TPU, the
+    base of a filled type) and, for a type the firmware has no name for, the part before the first `-`
+    (PCTG-CF is PCTG).
+  - The value comes from `PrusaPressureAdvanceTable.inc`: rows of firmware models, high flow or not, `S` or `K`,
+    materials, and one value for each of the nozzles 0.25, 0.3, 0.4, 0.5, 0.6 and 0.8. Where only one kind of
+    nozzle has a value the other kind takes it (TigerSlicer's choice). PrusaSlicer has PPA, PPS, PEEK and PEKK
+    only for the standard nozzle of the high temperature hotend, and the INDX from 0.4 mm up only as high flow,
+    which matters when `nozzle_volume_type` reads Standard there.
+  - No value (PEI, a 1.0 mm nozzle): the line is written with 0. PrusaSlicer's templates end in `{else}0`,
+    and the firmware has one value for all its tools, so the filament before it must not leave its own on.
+  - No line when the filament's start G-code has an `M572 S` or `M900 K` at all (a profile imported from
+    PrusaSlicer), or the printer's start or filament change G-code has one with a value other than a literal 0
+    (the INDX profiles have `M572 S0.0` in both, the MINI's start has `M572 W0.06`: neither counts). A command
+    after a `;` is a comment. Not looked at: a pressure advance in custom G-code at a layer; the next filament
+    change replaces it.
+  - Output: `M572 S0.053 ; pressure advance of Prusa's profiles for PETG`. It comes after the start G-code and
+    the filament's start G-code, where the slicer's own line would be.
+- The table is generated: `scripts/tigerslicer_prusa_pressure_advance.py <PrusaResearch .ini>` (the bundle of
+  github.com/prusa3d/PrusaSlicer-settings-prusa-fff; 2.5.20 here). For each of PrusaSlicer's printers of a
+  model, standard and high flow, it evaluates every filament profile's compatibility condition and renders its
+  start G-code (a small reader for the `{if}{elsif}{else}{endif}` blocks and the conditions), then takes the
+  value of the profile named `Generic <type>`, or without one the value most profiles of that type set. Where
+  a profile sets both, `M572 S` wins on the input shaping printers; on MK3S and MINI it is the first
+  `M900 K`, the Linear Advance 1.5 one (the second line is the older Linear Advance 1.0 value). Printers with the high
+  temperature hotend are the same `printer_model`, which is how PPA and PPS get into the CORE One rows.
+  - Generic PLA is 0.03 at 0.4 mm on the CORE One, MK4S and XL; Prusament PLA and most brands are 0.036.
+    The MK4 is the one where Generic PLA is 0.036.
+  - MMU3 printers check the same model name and get the same values. PrusaSlicer offers fewer materials for
+    them; the values it has are the same except ASA (two profiles, 0.03 instead of 0.02).
+- `enable_pressure_advance` tooltip: says what a Prusa printer does with it off, and how to print without.
+  The text is new, so this tooltip is English in every language until it is translated.
+- Not changed: PrusaSlicer's filament G-code also sets the heatbreak fan target (`M142 S36`, 40 or 45).
+  TigerSlicer does not.
+- Tests: libslic3r `[PrusaFirmware]` (the model name, 28 values across the printers, where there is no value,
+  when the line is written, G-code that sets its own); fff_print `[PrusaStartGCode]` (the shipped CORE One L
+  start G-code: the value, high flow by the notes and by the nozzle type, 0.6 mm, the filament's own value
+  instead, a filament start or filament change G-code that sets one, Klipper flavor; no line for other
+  firmware; a two-filament print with and without a prime tower, where every `M572` after a `T` command is
+  that filament's; two nozzles of 0.4 and 0.6 mm).
+- An independent review (cpp-reviewer agent) found no crash or wrong index. Taken from it: the fallback from
+  standard to high flow, the filament change G-code, every command of a line, commands in comments in
+  `firmware_model()`, the flavor check, and the stronger two-filament test. Left as they are: a start G-code
+  with a placeholder for the model name (`M862.3 P "[printer_model]"`, none of the shipped profiles) gets no
+  line; a filament start G-code whose pressure advance sits in a condition that is false on this printer
+  still counts as setting one.
+- Verified on macOS arm64: `ctest` 4,021 of 4,025 pass; the four that fail are the compiler-dependent
+  reference hashes, as before. Command line slices of a cube with the shipped profiles and library filaments:
+  CORE One L 0.4 with PETG `M572 S0.053`, CORE One L HF 0.4 with PETG `S0.047`, with PLA `S0.03`, with PPA-CF
+  `S0.02` and (standard nozzle) TPU `S0`; CORE One INDX 4T with PETG `S0.047`; MK4S with PLA `S0.03`; MINI with
+  input shaping and PETG `S0.36`; MK3S with PLA `M900 K0.05`; Bambu Lab X1 Carbon: no line. In each the line
+  is after the start G-code and before the first layer. Not verified: nothing was printed, so the values are
+  PrusaSlicer's and not measured here; the tooltip was not looked at in the app; Windows was not built.
+
 ## 0.1.3 (2026-12-21)
 
 Theme: four crashes. Developed and verified on macOS; released for macOS first.

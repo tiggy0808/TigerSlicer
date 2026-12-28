@@ -43,6 +43,7 @@
 #include "Geometry/ConvexHull.hpp"
 #include "GCode/PrintExtents.hpp"
 #include "GCode/PrusaFirmware.hpp"
+#include "GCode/PrusaPressureAdvance.hpp"
 #include "GCode/Thumbnails.hpp"
 #include "GCode/WipeTower.hpp"
 #include "GCode/WipeTower2.hpp"
@@ -11801,13 +11802,28 @@ std::string GCode::set_filament_pressure_advance(unsigned int filament_id, int t
 {
     const size_t fi = get_filament_config_index(filament_id);
     if (!m_config.enable_pressure_advance.get_at(fi))
-        return {};
+        return prusa_pressure_advance(filament_id);
     // Orca: Adaptive PA
     // Reset Adaptive PA processor last PA value
     m_pa_processor->resetPreviousPA(m_config.pressure_advance.get_at(fi));
     // tool >= 0 addresses one IMEX carriage explicitly; -1 omits the qualifier, so every
     // caller that does not pass one emits exactly what it did before.
     return m_writer.set_pressure_advance(m_config.pressure_advance.get_at(fi), tool);
+}
+
+// TigerSlicer: Prusa's firmware has no pressure advance of its own. PrusaSlicer sets it in each filament profile's
+// start G-code; a filament here that does not set one gets PrusaSlicer's value for its material and nozzle.
+std::string GCode::prusa_pressure_advance(unsigned int filament_id) const
+{
+    // M572 and M900 are Marlin's: a Prusa printer running other firmware sets its own.
+    if (m_config.gcode_flavor != gcfMarlinLegacy && m_config.gcode_flavor != gcfMarlinFirmware)
+        return {};
+    const int  extruder_id  = get_extruder_id(filament_id);
+    const bool is_high_flow = m_config.printer_notes.value.find(PrusaFirmware::kHighFlowNozzleNote) != std::string::npos ||
+                              m_config.nozzle_volume_type.get_at(extruder_id) == int(nvtHighFlow);
+    return PrusaFirmware::pressure_advance_line({m_config.machine_start_gcode.value, m_config.change_filament_gcode.value},
+                                                m_config.filament_start_gcode.get_at(filament_id), is_high_flow,
+                                                m_config.nozzle_diameter.get_at(extruder_id), m_config.filament_type.get_at(filament_id));
 }
 
 inline std::string polygon_to_string(const Polygon &polygon, Print *print, bool is_print_space = false) {
